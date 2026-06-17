@@ -77,6 +77,9 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.9.1")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
+    // Ecran de demarrage (splash) — API 21+
+    implementation("androidx.core:core-splashscreen:1.0.1")
+
     // Navigation
     implementation("androidx.navigation:navigation-fragment-ktx:2.7.7")
     implementation("androidx.navigation:navigation-ui-ktx:2.7.7")
