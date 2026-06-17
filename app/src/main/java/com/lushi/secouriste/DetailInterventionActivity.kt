@@ -1,6 +1,7 @@
 package com.lushi.secouriste
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -250,12 +251,18 @@ class DetailInterventionActivity : AppCompatActivity() {
     // ── Itinéraire (appli GPS externe) ─────────────────────────────────────────
 
     private fun ouvrirItineraire(lat: Double, lng: Double) {
-        val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$lat,$lng"))
-            .setPackage("com.google.android.apps.maps")
-        if (nav.resolveActivity(packageManager) != null) { startActivity(nav); return }
-        val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(Citoyen)"))
-        if (geo.resolveActivity(packageManager) != null) startActivity(geo)
-        else Toast.makeText(this, R.string.maps_indisponible, Toast.LENGTH_SHORT).show()
+        // 1) Navigation directe Google Maps (guidage vocal) si installe.
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$lat,$lng"))
+                .setPackage("com.google.android.apps.maps"))
+            return
+        } catch (_: ActivityNotFoundException) { /* Maps absent : on tente le geo: generique */ }
+        // 2) geo: -> n'importe quelle appli de carto/navigation (Waze, etc.), via le selecteur.
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lng?q=$lat,$lng(Citoyen)")))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.maps_indisponible, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // ── Clôture avec rapport (bottom sheet) ────────────────────────────────────
