@@ -8,8 +8,10 @@ import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
 import com.lushi.secouriste.DetailInterventionActivity
+import com.lushi.secouriste.MainActivity
 import com.lushi.secouriste.R
 import com.lushi.secouriste.data.model.NotificationSecouriste
 
@@ -45,16 +47,18 @@ object NotificationHelper {
         val dist = notif.distance_m?.let { " a $it m" } ?: ""
         val texte = context.getString(R.string.notif_alerte_texte, "$type$dist")
 
-        val intent = Intent(context, DetailInterventionActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(DetailInterventionActivity.EXTRA_ALERTE_ID, notif.alerte_id)
+        // Pile de retour synthetique : MainActivity (liste) sous le detail, pour qu'au
+        // retour on revienne sur les interventions (qui se rafraichissent) et non hors de l'app.
+        val detailIntent = Intent(context, DetailInterventionActivity::class.java)
+            .putExtra(DetailInterventionActivity.EXTRA_ALERTE_ID, notif.alerte_id)
+        val pending = TaskStackBuilder.create(context).run {
+            addNextIntent(Intent(context, MainActivity::class.java))
+            addNextIntent(detailIntent)
+            getPendingIntent(
+                notif.alerte_id.hashCode(),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
         }
-        val pending = PendingIntent.getActivity(
-            context,
-            notif.alerte_id.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         val notification = NotificationCompat.Builder(context, CANAL_ALERTES)
             .setSmallIcon(R.drawable.map_pin)

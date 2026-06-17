@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <!-- Visibilite des paquets (Android 11+) : pouvoir resoudre les applis de
          navigation (Google Maps, Waze) et tout gestionnaire d'intent geo:/composeur. -->
@@ -55,6 +57,12 @@
             android:exported="false"
             android:label="@string/app_name"
             android:theme="@style/Theme.Secouriste" />
+
+        <!-- Service de premier plan : maintient MQTT + GPS quand le secouriste est en service. -->
+        <service
+            android:name=".InterventionService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Partage le PDF du rapport (téléchargé en cache) avec un lecteur externe. -->
         <provider

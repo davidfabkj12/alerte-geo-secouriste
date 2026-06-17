@@ -124,8 +124,12 @@ class InterventionsFragment : Fragment() {
                     binding.progress.visibility = View.GONE
                     adapter.soumettre(r.data)
                     binding.tvVide.visibility = if (r.data.isEmpty()) View.VISIBLE else View.GONE
-                    // La nouvelle alerte a été prise en charge : on retire la bannière.
-                    if (nouvelleAlerteId != null && r.data.any { it.id == nouvelleAlerteId }) {
+                    // La bannière ne doit rester que tant que l'alerte est encore EN ATTENTE.
+                    // Dès qu'elle est prise en charge (statut avancé), clôturée ou annulée
+                    // (absente de la liste active), on la retire — sinon elle restait collée
+                    // après une clôture faite depuis le détail / la notification.
+                    val encoreEnAttente = r.data.any { it.id == nouvelleAlerteId && it.statut == "en_attente" }
+                    if (nouvelleAlerteId != null && !encoreEnAttente) {
                         binding.cardNouvelle.visibility = View.GONE
                         nouvelleAlerteId = null
                     }
