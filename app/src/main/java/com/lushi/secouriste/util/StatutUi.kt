@@ -72,10 +72,21 @@ object StatutUi {
         else       -> R.color.incident_autre_bg
     }
 
+    /** Textes de confirmation (titre, message, bouton) pour un changement de statut. */
+    fun confirmation(statut: String): Triple<String, String, String> = when (statut) {
+        "en_cours"  -> Triple("Prendre en charge", "Prendre en charge cette intervention ?", "Prendre en charge")
+        "en_route"  -> Triple("En route", "Vous declarer en route vers l'incident ?", "Confirmer")
+        "sur_place" -> Triple("Sur place", "Vous declarer arrive sur place ?", "Confirmer")
+        "cloture"   -> Triple("Cloturer", "Cloturer cette intervention ? Cette action est definitive.", "Cloturer")
+        "annulee"   -> Triple("Annuler l'intervention", "Annuler cette intervention ? Cette action est definitive.", "Annuler l'intervention")
+        else        -> Triple("Confirmer", "Confirmer cette action ?", "Confirmer")
+    }
+
     /** Statut suivant (valeur, libellé du bouton) pour faire avancer l'intervention, ou null. */
     fun prochainStatut(statut: String): Pair<String, String>? = when (statut) {
-        "en_cours"  -> "en_route" to "En route"
-        "en_route"  -> "sur_place" to "Sur place"
-        else        -> null
+        "en_attente" -> "en_cours" to "Prendre en charge"
+        "en_cours"   -> "en_route" to "En route"
+        "en_route"   -> "sur_place" to "Sur place"
+        else         -> null
     }
 }

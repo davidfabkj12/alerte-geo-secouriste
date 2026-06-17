@@ -23,6 +23,7 @@ import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.appeler
+import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 
 class InterventionsFragment : Fragment() {
@@ -62,7 +63,9 @@ class InterventionsFragment : Fragment() {
         binding.rvInterventions.adapter = adapter
 
         binding.btnPrendreEnCharge.setOnClickListener {
-            nouvelleAlerteId?.let { id ->
+            val id = nouvelleAlerteId ?: return@setOnClickListener
+            val (titre, message, bouton) = StatutUi.confirmation("en_cours")
+            requireContext().confirmerAction(titre, message, bouton) {
                 majStatutParId(id, "en_cours") {
                     binding.cardNouvelle.visibility = View.GONE
                     nouvelleAlerteId = null
@@ -99,6 +102,7 @@ class InterventionsFragment : Fragment() {
                     val dist = notif.distance_m?.let { " a $it m" } ?: ""
                     binding.tvNouvelleDetail.text = "$type$dist"
                     binding.cardNouvelle.visibility = View.VISIBLE
+                    charger() // l'alerte est désormais assignée : elle apparaît aussi dans la liste
                 }
                 notif.statut == "annulee" -> {
                     Toast.makeText(requireContext(), "Une alerte a été annulée par le citoyen.", Toast.LENGTH_LONG).show()
@@ -144,7 +148,10 @@ class InterventionsFragment : Fragment() {
     }
 
     private fun majStatut(intervention: Intervention, statut: String) {
-        majStatutParId(intervention.id, statut) { charger() }
+        val (titre, message, bouton) = StatutUi.confirmation(statut)
+        requireContext().confirmerAction(titre, message, bouton) {
+            majStatutParId(intervention.id, statut) { charger() }
+        }
     }
 
     private fun majStatutParId(id: String, statut: String, onSucces: () -> Unit) {

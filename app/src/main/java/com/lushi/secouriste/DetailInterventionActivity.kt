@@ -28,6 +28,7 @@ import com.lushi.secouriste.databinding.ActivityDetailInterventionBinding
 import com.lushi.secouriste.databinding.SheetRapportBinding
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.appeler
+import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -90,7 +91,10 @@ class DetailInterventionActivity : AppCompatActivity() {
         binding.btnRetour.setOnClickListener { finish() }
         binding.btnAppeler.setOnClickListener { appeler(telephone) }
         binding.btnCloturer.setOnClickListener { ouvrirFeuilleRapport() }
-        binding.btnAnnuler.setOnClickListener { changerStatut("annulee", termine = true) }
+        binding.btnAnnuler.setOnClickListener {
+            val (titre, message, bouton) = StatutUi.confirmation("annulee")
+            confirmerAction(titre, message, bouton) { changerStatut("annulee", termine = true) }
+        }
 
         charger()
     }
@@ -165,7 +169,10 @@ class DetailInterventionActivity : AppCompatActivity() {
         if (principal != null) {
             binding.btnPrincipal.visibility = View.VISIBLE
             binding.btnPrincipal.text = principal.second
-            binding.btnPrincipal.setOnClickListener { changerStatut(principal.first, termine = false) }
+            binding.btnPrincipal.setOnClickListener {
+                val (titre, message, bouton) = StatutUi.confirmation(principal.first)
+                confirmerAction(titre, message, bouton) { changerStatut(principal.first, termine = false) }
+            }
         } else {
             binding.btnPrincipal.visibility = View.GONE
         }
