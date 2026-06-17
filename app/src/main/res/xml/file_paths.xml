@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- PDF de rapport téléchargés en cache pour consultation. -->
+    <cache-path name="rapports" path="." />
+</paths>

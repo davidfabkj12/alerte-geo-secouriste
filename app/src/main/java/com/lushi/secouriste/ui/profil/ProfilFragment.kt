@@ -1,0 +1,125 @@
+package com.lushi.secouriste.ui.profil
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.lushi.secouriste.DetailInterventionActivity
+import com.lushi.secouriste.MainActivity
+import com.lushi.secouriste.data.local.TokenManager
+import com.lushi.secouriste.data.model.ProfilSecouriste
+import com.lushi.secouriste.data.network.ApiClient
+import com.lushi.secouriste.data.network.ApiService
+import com.lushi.secouriste.data.repository.AuthResult
+import com.lushi.secouriste.data.repository.SecouristeRepository
+import com.lushi.secouriste.databinding.FragmentProfilBinding
+import com.lushi.secouriste.util.DisponibiliteState
+import kotlinx.coroutines.launch
+
+class ProfilFragment : Fragment() {
+
+    private var _binding: FragmentProfilBinding? = null
+    private val binding get() = _binding!!
+
+    private lateinit var repository: SecouristeRepository
+
+    private val historiqueAdapter = HistoriqueAdapter(onOuvrir = { intervention ->
+        startActivity(Intent(requireContext(), DetailInterventionActivity::class.java)
+            .putExtra(DetailInterventionActivity.EXTRA_ALERTE_ID, intervention.id)
+            .putExtra(DetailInterventionActivity.EXTRA_LECTURE_SEULE, true))
+    })
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentProfilBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val tokenManager = TokenManager(requireContext())
+        repository = SecouristeRepository(
+            ApiClient.retrofit.create(ApiService::class.java), tokenManager
+        )
+
+        // Identité immédiate depuis le stockage local (avant l'appel réseau).
+        binding.tvNomProfil.text = tokenManager.getUserName()
+        binding.tvEmail.text = tokenManager.getEmail()
+        binding.tvTelephone.text = tokenManager.getTelephone()
+
+        // Disponibilité : initialisée depuis l'état partagé, pilote le suivi GPS via MainActivity.
+        binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: true
+        binding.switchDispo.setOnCheckedChangeListener { _, checked ->
+            DisponibiliteState.definir(checked)
+            lifecycleScope.launch {
+                val r = repository.majDisponibilite(if (checked) "en_service" else "hors_service")
+                if (r is AuthResult.Error) {
+                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        binding.rvHistorique.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvHistorique.adapter = historiqueAdapter
+
+        binding.btnDeconnexion.setOnClickListener {
+            (requireActivity() as MainActivity).deconnecter()
+        }
+
+        chargerProfil()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        chargerHistorique() // reflète les interventions récemment clôturées + rapports
+    }
+
+    private fun chargerProfil() {
+        lifecycleScope.launch {
+            when (val r = repository.monProfil()) {
+                is AuthResult.Success -> { _binding?.let { afficherProfil(r.data) } }
+                is AuthResult.Error -> { /* on garde l'identité locale déjà affichée */ }
+            }
+        }
+    }
+
+    private fun afficherProfil(p: ProfilSecouriste) {
+        val nom = listOfNotNull(p.prenom, p.nom).joinToString(" ").trim()
+        if (nom.isNotBlank()) binding.tvNomProfil.text = nom
+        if (!p.email.isNullOrBlank()) binding.tvEmail.text = p.email
+        if (!p.telephone.isNullOrBlank()) binding.tvTelephone.text = p.telephone
+        binding.tvOrganisation.text = p.organisation?.takeIf { it.isNotBlank() }
+            ?: getString(com.lushi.secouriste.R.string.org_inconnue)
+        binding.tvOrgType.text = when (p.organisation_type) {
+            "etatique" -> "Organisation etatique"
+            "prive"    -> "Organisation privee"
+            else       -> ""
+        }
+    }
+
+    private fun chargerHistorique() {
+        lifecycleScope.launch {
+            when (val r = repository.monHistorique()) {
+                is AuthResult.Success -> {
+                    _binding ?: return@launch
+                    historiqueAdapter.soumettre(r.data)
+                    binding.tvHistoriqueVide.visibility =
+                        if (r.data.isEmpty()) View.VISIBLE else View.GONE
+                }
+                is AuthResult.Error -> { /* silencieux : section historique vide */ }
+            }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

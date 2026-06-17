@@ -1,0 +1,59 @@
+<resources>
+    <string name="app_name">Alerte Géo Secouriste</string>
+
+    <!-- Login -->
+    <string name="login_sous_titre">Espace secouriste. Connectez-vous avec les identifiants fournis par votre organisation.</string>
+    <string name="email">Email</string>
+    <string name="mot_de_passe">Mot de passe</string>
+    <string name="se_connecter">Se connecter</string>
+    <string name="error_champs">Veuillez remplir tous les champs.</string>
+
+    <!-- Accueil -->
+    <string name="mes_interventions">Mes interventions</string>
+    <string name="disponible">Disponible pour intervention</string>
+    <string name="disponible_aide">Vous recevez les alertes proches en temps reel.</string>
+    <string name="aucune_intervention">Aucune intervention en cours</string>
+    <string name="aucune_intervention_aide">Les nouvelles alertes qui vous sont assignees apparaitront ici.</string>
+    <string name="retour">Retour</string>
+    <string name="detail_titre">Intervention</string>
+    <string name="appel_citoyen">Appeler le citoyen</string>
+    <string name="coordonnees">Coordonnees du citoyen</string>
+    <string name="deconnexion">Déconnexion</string>
+    <string name="mqtt_connecte">Temps réel actif</string>
+    <string name="mqtt_deconnecte">Hors ligne</string>
+    <string name="session_expiree">Session expirée. Reconnectez-vous.</string>
+
+    <!-- Nouvelle alerte -->
+    <string name="nouvelle_alerte_titre">Nouvelle alerte à proximité</string>
+    <string name="prendre_en_charge">Prendre en charge</string>
+
+    <!-- Profil -->
+    <string name="profil">Profil</string>
+    <string name="role_secouriste">Secouriste</string>
+    <string name="mon_organisation">Mon organisation</string>
+    <string name="coordonnees_titre">Coordonnees</string>
+    <string name="historique_titre">Historique des interventions</string>
+    <string name="aucun_historique">Aucune intervention passee.</string>
+    <string name="org_inconnue">Organisation non renseignee</string>
+    <string name="a_rapport">Rapport</string>
+
+    <!-- Actions -->
+    <string name="appeler">Appeler</string>
+    <string name="en_route">En route</string>
+    <string name="sur_place">Sur place</string>
+    <string name="cloturer">Clôturer</string>
+    <string name="annuler">Annuler</string>
+    <string name="itineraire">Itineraire</string>
+    <string name="maps_indisponible">Aucune application de navigation trouvee.</string>
+
+    <!-- Rapport d'intervention -->
+    <string name="rapport_titre">Rapport d\'intervention</string>
+    <string name="rapport_hint">Compte-rendu (facultatif) : etat de la victime, actions menees, transport…</string>
+    <string name="joindre_pdf">Joindre un PDF</string>
+    <string name="pdf_joint">PDF joint</string>
+    <string name="cloturer_intervention">Cloturer l\'intervention</string>
+    <string name="rapport_optionnel">Vous pouvez ajouter un rapport, ou cloturer directement.</string>
+    <string name="voir_pdf">Voir le PDF</string>
+    <string name="rapport_envoye">Rapport enregistre</string>
+    <string name="aucun_rapport">Aucun rapport pour cette intervention.</string>
+</resources>

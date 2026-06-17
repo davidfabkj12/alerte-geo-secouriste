@@ -1,0 +1,104 @@
+package com.lushi.secouriste.data.repository
+
+import com.lushi.secouriste.data.local.TokenManager
+import com.lushi.secouriste.data.model.DisponibiliteRequest
+import com.lushi.secouriste.data.model.Intervention
+import com.lushi.secouriste.data.model.PositionRequest
+import com.lushi.secouriste.data.model.ProfilSecouriste
+import com.lushi.secouriste.data.model.StatutRequest
+import com.lushi.secouriste.data.network.ApiService
+import com.lushi.secouriste.util.messageReseau
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
+
+class SecouristeRepository(
+    private val apiService: ApiService,
+    private val tokenManager: TokenManager
+) {
+
+    private fun bearer(): String? = tokenManager.getToken()?.let { "Bearer $it" }
+
+    /** Interventions déjà prises en charge (en_cours/en_route/sur_place). */
+    suspend fun mesInterventions(): AuthResult<List<Intervention>> = appel { token ->
+        val r = apiService.mesInterventions(token)
+        if (r.isSuccessful && r.body()?.success == true) {
+            AuthResult.Success(r.body()!!.data ?: emptyList())
+        } else {
+            AuthResult.Error(r.body()?.message ?: "Impossible de charger vos interventions")
+        }
+    }
+
+    /** Détail d'une alerte (y compris une alerte entrante pas encore prise en charge). */
+    suspend fun getAlerte(id: String): AuthResult<Intervention> = appel { token ->
+        val r = apiService.getAlerte(token, id)
+        if (r.isSuccessful && r.body()?.success == true && r.body()?.data != null) {
+            AuthResult.Success(r.body()!!.data!!)
+        } else {
+            AuthResult.Error(r.body()?.message ?: "Alerte introuvable")
+        }
+    }
+
+    suspend fun majStatut(id: String, statut: String): AuthResult<Unit> = appel { token ->
+        val r = apiService.majStatut(token, id, StatutRequest(statut))
+        if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
+        else AuthResult.Error(r.body()?.message ?: "Mise à jour impossible")
+    }
+
+    suspend fun majPosition(lat: Double, lng: Double): AuthResult<Unit> = appel { token ->
+        val r = apiService.majPosition(token, PositionRequest(lat, lng))
+        if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
+        else AuthResult.Error(r.body()?.message ?: "Position non transmise")
+    }
+
+    suspend fun majDisponibilite(statut: String): AuthResult<Unit> = appel { token ->
+        val r = apiService.majDisponibilite(token, DisponibiliteRequest(statut))
+        if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
+        else AuthResult.Error(r.body()?.message ?: "Changement de disponibilité impossible")
+    }
+
+    /** Profil du secouriste connecté (identité + organisation). */
+    suspend fun monProfil(): AuthResult<ProfilSecouriste> = appel { token ->
+        val r = apiService.monProfil(token)
+        if (r.isSuccessful && r.body()?.success == true && r.body()?.data != null) {
+            AuthResult.Success(r.body()!!.data!!)
+        } else {
+            AuthResult.Error(r.body()?.message ?: "Profil indisponible")
+        }
+    }
+
+    /** Interventions passées (clôturées / annulées). */
+    suspend fun monHistorique(): AuthResult<List<Intervention>> = appel { token ->
+        val r = apiService.monHistorique(token)
+        if (r.isSuccessful && r.body()?.success == true) {
+            AuthResult.Success(r.body()!!.data ?: emptyList())
+        } else {
+            AuthResult.Error(r.body()?.message ?: "Historique indisponible")
+        }
+    }
+
+    /** Dépose le rapport d'intervention (texte et/ou PDF déjà préparé en MultipartBody.Part). */
+    suspend fun envoyerRapport(id: String, texte: String, fichier: MultipartBody.Part?): AuthResult<Unit> = appel { token ->
+        val texteBody = texte.toRequestBody("text/plain".toMediaTypeOrNull())
+        val r = apiService.envoyerRapport(token, id, texteBody, fichier)
+        if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
+        else AuthResult.Error(r.body()?.message ?: "Rapport non envoyé")
+    }
+
+    /** Télécharge le PDF du rapport (octets bruts). */
+    suspend fun telechargerRapport(id: String): AuthResult<ByteArray> = appel { token ->
+        val r = apiService.telechargerRapport(token, id)
+        val corps = r.body()
+        if (r.isSuccessful && corps != null) AuthResult.Success(corps.bytes())
+        else AuthResult.Error("PDF indisponible")
+    }
+
+    private suspend fun <T> appel(bloc: suspend (token: String) -> AuthResult<T>): AuthResult<T> {
+        return try {
+            val token = bearer() ?: return AuthResult.Error("Session expirée, reconnectez-vous")
+            bloc(token)
+        } catch (e: Exception) {
+            AuthResult.Error(messageReseau(e))
+        }
+    }
+}

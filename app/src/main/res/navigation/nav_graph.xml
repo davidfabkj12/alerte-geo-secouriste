@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_interventions">
+
+    <fragment
+        android:id="@+id/nav_interventions"
+        android:name="com.lushi.secouriste.ui.interventions.InterventionsFragment"
+        android:label="Interventions" />
+
+    <fragment
+        android:id="@+id/nav_profil"
+        android:name="com.lushi.secouriste.ui.profil.ProfilFragment"
+        android:label="Profil" />
+
+</navigation>

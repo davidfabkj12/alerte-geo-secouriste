@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette secouriste : vert/sarcelle (intervenant), distincte du rouge citoyen -->
+    <color name="primary">#0E7C66</color>
+    <color name="primary_dark">#0A5C4C</color>
+    <color name="primary_light">#E6F4F0</color>
+    <color name="accent">#1ABC9C</color>
+
+    <color name="background">#F8F9FA</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="text_primary">#2C3E50</color>
+    <color name="text_secondary">#7F8C8D</color>
+    <color name="border">#E5E9ED</color>
+    <color name="divider">#ECEFF1</color>
+
+    <color name="text_hint">#BDC3C7</color>
+
+    <!-- Statuts d'alerte (couleur forte + fond clair pour les pastilles) -->
+    <color name="status_waiting">#F39C12</color>
+    <color name="status_waiting_bg">#FEF9E7</color>
+    <color name="status_active">#E74C3C</color>
+    <color name="status_active_bg">#FDEDEC</color>
+    <color name="status_enroute">#2980B9</color>
+    <color name="status_enroute_bg">#EBF5FB</color>
+    <color name="status_onsite">#27AE60</color>
+    <color name="status_onsite_bg">#EAFAF1</color>
+    <color name="status_closed">#7F8C8D</color>
+    <color name="status_closed_bg">#F2F3F4</color>
+
+    <!-- Types d'incident (couleur forte de l'icone + fond clair du cercle) -->
+    <color name="incident_medical">#E74C3C</color>
+    <color name="incident_medical_bg">#FDEDEC</color>
+    <color name="incident_securite">#8E44AD</color>
+    <color name="incident_securite_bg">#F5EEF8</color>
+    <color name="incident_incendie">#E67E22</color>
+    <color name="incident_incendie_bg">#FDF2E9</color>
+    <color name="incident_accident">#2980B9</color>
+    <color name="incident_accident_bg">#EBF5FB</color>
+    <color name="incident_autre">#16A085</color>
+    <color name="incident_autre_bg">#E8F8F5</color>
+
+    <!-- Indicateur MQTT -->
+    <color name="mqtt_connected">#27AE60</color>
+    <color name="mqtt_disconnected">#E74C3C</color>
+</resources>

@@ -1,0 +1,81 @@
+package com.lushi.secouriste.util
+
+import com.lushi.secouriste.R
+
+/** Libellés et couleurs des types d'incident et statuts d'alerte. */
+object StatutUi {
+
+    fun libelleType(type: String): String = when (type) {
+        "medical"  -> "Médical"
+        "securite" -> "Sécurité"
+        "incendie" -> "Incendie"
+        "accident" -> "Accident"
+        "autre"    -> "Autre"
+        else       -> type
+    }
+
+    fun libelleStatut(statut: String): String = when (statut) {
+        "en_attente" -> "En attente"
+        "en_cours"   -> "Prise en charge"
+        "en_route"   -> "En route"
+        "sur_place"  -> "Sur place"
+        "cloture"    -> "Clôturée"
+        "annulee"    -> "Annulée"
+        else         -> statut
+    }
+
+    fun couleurStatut(statut: String): Int = when (statut) {
+        "en_attente" -> R.color.status_waiting
+        "en_cours"   -> R.color.status_active
+        "en_route"   -> R.color.status_enroute
+        "sur_place"  -> R.color.status_onsite
+        "cloture"    -> R.color.status_closed
+        "annulee"    -> R.color.status_closed
+        else         -> R.color.status_closed
+    }
+
+    /** Fond clair assorti pour une pastille de statut. */
+    fun couleurStatutFond(statut: String): Int = when (statut) {
+        "en_attente" -> R.color.status_waiting_bg
+        "en_cours"   -> R.color.status_active_bg
+        "en_route"   -> R.color.status_enroute_bg
+        "sur_place"  -> R.color.status_onsite_bg
+        "cloture"    -> R.color.status_closed_bg
+        "annulee"    -> R.color.status_closed_bg
+        else         -> R.color.status_closed_bg
+    }
+
+    /** Icone du type d'incident. */
+    fun iconeType(type: String): Int = when (type) {
+        "medical"  -> R.drawable.stethoscope
+        "securite" -> R.drawable.shield
+        "incendie" -> R.drawable.fire_flame
+        "accident" -> R.drawable.car_crash
+        else       -> R.drawable.map_pin
+    }
+
+    /** Couleur forte de l'icone du type. */
+    fun couleurType(type: String): Int = when (type) {
+        "medical"  -> R.color.incident_medical
+        "securite" -> R.color.incident_securite
+        "incendie" -> R.color.incident_incendie
+        "accident" -> R.color.incident_accident
+        else       -> R.color.incident_autre
+    }
+
+    /** Fond clair du cercle d'icone du type. */
+    fun couleurTypeFond(type: String): Int = when (type) {
+        "medical"  -> R.color.incident_medical_bg
+        "securite" -> R.color.incident_securite_bg
+        "incendie" -> R.color.incident_incendie_bg
+        "accident" -> R.color.incident_accident_bg
+        else       -> R.color.incident_autre_bg
+    }
+
+    /** Statut suivant (valeur, libellé du bouton) pour faire avancer l'intervention, ou null. */
+    fun prochainStatut(statut: String): Pair<String, String>? = when (statut) {
+        "en_cours"  -> "en_route" to "En route"
+        "en_route"  -> "sur_place" to "Sur place"
+        else        -> null
+    }
+}
