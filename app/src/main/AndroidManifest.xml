@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Visibilite des paquets (Android 11+) : pouvoir resoudre les applis de
          navigation (Google Maps, Waze) et tout gestionnaire d'intent geo:/composeur. -->

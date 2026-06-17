@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -51,6 +52,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val permissionNotifLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* refus possible : les alertes ne s'afficheront pas en notif, sans planter */ }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -78,7 +83,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Connexion temps réel pour recevoir les nouvelles alertes assignées.
-        tokenManager.getUserId()?.let { MqttManager.connecter(it) }
+        tokenManager.getUserId()?.let { MqttManager.connecter(this, it) }
+
+        demanderPermissionNotifications()
 
         // Au premier lancement : se mettre en service (ouvrir l'app = disponible).
         if (savedInstanceState == null) {
@@ -124,6 +131,16 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         arreterSuiviPosition()
+    }
+
+    /** Demande POST_NOTIFICATIONS (Android 13+) pour afficher les alertes assignées. */
+    private fun demanderPermissionNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionNotifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     /** Déconnexion explicite (bouton du Profil). */

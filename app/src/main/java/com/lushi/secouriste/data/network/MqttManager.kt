@@ -1,10 +1,12 @@
 package com.lushi.secouriste.data.network
 
+import android.content.Context
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
 import com.lushi.secouriste.data.model.NotificationSecouriste
+import com.lushi.secouriste.util.NotificationHelper
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
@@ -28,6 +30,9 @@ object MqttManager {
     private var client: MqttAsyncClient? = null
     private var userId: String? = null
 
+    /** Contexte applicatif, pour poster les notifications systeme (alertes assignees). */
+    private var appContext: Context? = null
+
     private val _connecte = MutableLiveData(false)
     val connecte: LiveData<Boolean> = _connecte
 
@@ -36,7 +41,8 @@ object MqttManager {
 
     private fun topic(uid: String) = "notifications/secouriste/$uid"
 
-    fun connecter(uid: String) {
+    fun connecter(context: Context, uid: String) {
+        appContext = context.applicationContext
         if (client?.isConnected == true && userId == uid) return
         deconnecter()
         userId = uid
@@ -63,7 +69,14 @@ object MqttManager {
                 val charge = message?.payload?.toString(Charsets.UTF_8) ?: return
                 try {
                     val notif = gson.fromJson(charge, NotificationSecouriste::class.java)
-                    if (notif != null) _notification.postValue(notif)
+                    if (notif != null) {
+                        _notification.postValue(notif)
+                        // Notification systeme (marche aussi app en arriere-plan) a la
+                        // reception d'une nouvelle alerte assignee par le systeme.
+                        if (notif.type == "nouvelle_alerte") {
+                            appContext?.let { NotificationHelper.notifierNouvelleAlerte(it, notif) }
+                        }
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "Notification illisible : $charge", e)
                 }

@@ -27,6 +27,12 @@
     <string name="nouvelle_alerte_titre">Nouvelle alerte à proximité</string>
     <string name="prendre_en_charge">Prendre en charge</string>
 
+    <!-- Notification systeme : alerte assignee -->
+    <string name="canal_alertes_nom">Alertes assignees</string>
+    <string name="canal_alertes_desc">Quand le systeme vous assigne une alerte</string>
+    <string name="notif_alerte_titre">Nouvelle alerte assignee</string>
+    <string name="notif_alerte_texte">%1$s. Touchez pour intervenir.</string>
+
     <!-- Profil -->
     <string name="profil">Profil</string>
     <string name="role_secouriste">Secouriste</string>
