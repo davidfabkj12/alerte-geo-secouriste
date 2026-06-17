@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette nuit : seules les couleurs sémantiques changent. Le vert d'identité
+         (primary) et le blanc des textes sur fond coloré (header) restent identiques. -->
+
+    <!-- Vert un peu plus clair en sombre pour rester lisible sur fond noir -->
+    <color name="primary">#1FA588</color>
+    <color name="primary_dark">#0E7C66</color>
+    <color name="primary_light">#15302A</color>
+
+    <!-- Surfaces -->
+    <color name="background">#121316</color>
+    <color name="surface">#1E2126</color>
+    <color name="border">#2C313A</color>
+    <color name="divider">#262B32</color>
+
+    <!-- Typographie -->
+    <color name="text_primary">#ECEFF1</color>
+    <color name="text_secondary">#9AA3AD</color>
+    <color name="text_hint">#6B7480</color>
+
+    <!-- Fonds clairs de statut : assombris pour ne pas éblouir sur fond noir -->
+    <color name="status_waiting_bg">#3A2E12</color>
+    <color name="status_active_bg">#3A1F1C</color>
+    <color name="status_enroute_bg">#15293A</color>
+    <color name="status_onsite_bg">#143226</color>
+    <color name="status_closed_bg">#262B32</color>
+
+    <!-- Fonds clairs des types d'incident : assombris de même -->
+    <color name="incident_medical_bg">#3A1F1C</color>
+    <color name="incident_securite_bg">#2A1F3A</color>
+    <color name="incident_incendie_bg">#3A2A14</color>
+    <color name="incident_accident_bg">#15293A</color>
+    <color name="incident_autre_bg">#123028</color>
+</resources>

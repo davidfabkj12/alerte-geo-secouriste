@@ -12,7 +12,7 @@
 
     <!-- Ecran de demarrage (logo bouclier) — API 21+ via core-splashscreen. -->
     <style name="Theme.Secouriste.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/white</item>
+        <item name="windowSplashScreenBackground">@color/surface</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.Secouriste</item>
     </style>
