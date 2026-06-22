@@ -26,6 +26,7 @@
     <!-- Nouvelle alerte -->
     <string name="nouvelle_alerte_titre">Nouvelle alerte à proximité</string>
     <string name="prendre_en_charge">Prendre en charge</string>
+    <string name="decliner">Décliner</string>
 
     <!-- Notification systeme : alerte assignee -->
     <string name="canal_alertes_nom">Alertes assignees</string>

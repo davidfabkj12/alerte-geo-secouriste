@@ -7,6 +7,8 @@ import com.lushi.secouriste.data.model.InterventionsResponse
 import com.lushi.secouriste.data.model.LoginRequest
 import com.lushi.secouriste.data.model.PositionRequest
 import com.lushi.secouriste.data.model.ProfilResponse
+import com.lushi.secouriste.data.model.PropositionsResponse
+import com.lushi.secouriste.data.model.RepondreRequest
 import com.lushi.secouriste.data.model.SimpleResponse
 import com.lushi.secouriste.data.model.StatutRequest
 import okhttp3.MultipartBody
@@ -45,6 +47,20 @@ interface ApiService {
         @Path("id") id: String,
         @Body request: StatutRequest
     ): Response<SimpleResponse>
+
+    /** Répond à une alerte proposée (avant qu'elle ne soit assignée) : accepter ou décliner. */
+    @PATCH("alertes/{id}/repondre")
+    suspend fun repondre(
+        @Header("Authorization") token: String,
+        @Path("id") id: String,
+        @Body request: RepondreRequest
+    ): Response<SimpleResponse>
+
+    /** Propositions en attente de réponse (récupération après un redémarrage / notif manquée). */
+    @GET("secouristes/mes-propositions")
+    suspend fun mesPropositions(
+        @Header("Authorization") token: String
+    ): Response<PropositionsResponse>
 
     @PATCH("secouristes/position")
     suspend fun majPosition(

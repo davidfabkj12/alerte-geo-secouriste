@@ -5,6 +5,8 @@ import com.lushi.secouriste.data.model.DisponibiliteRequest
 import com.lushi.secouriste.data.model.Intervention
 import com.lushi.secouriste.data.model.PositionRequest
 import com.lushi.secouriste.data.model.ProfilSecouriste
+import com.lushi.secouriste.data.model.Proposition
+import com.lushi.secouriste.data.model.RepondreRequest
 import com.lushi.secouriste.data.model.StatutRequest
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.util.messageReseau
@@ -43,6 +45,27 @@ class SecouristeRepository(
         val r = apiService.majStatut(token, id, StatutRequest(statut))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
         else AuthResult.Error(r.body()?.message ?: "Mise à jour impossible")
+    }
+
+    /**
+     * Répond à une alerte proposée. 'accepter' la lie au secouriste (il devra ensuite
+     * appeler majStatut("en_cours") pour démarrer l'intervention) ; 'decliner' trace le
+     * refus côté audit et relance le dispatch vers le candidat suivant.
+     */
+    suspend fun repondre(id: String, decision: String): AuthResult<Unit> = appel { token ->
+        val r = apiService.repondre(token, id, RepondreRequest(decision))
+        if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
+        else AuthResult.Error(r.body()?.message ?: "Réponse non enregistrée")
+    }
+
+    /** Propositions en attente de réponse (récupération après redémarrage / notif manquée). */
+    suspend fun mesPropositions(): AuthResult<List<Proposition>> = appel { token ->
+        val r = apiService.mesPropositions(token)
+        if (r.isSuccessful && r.body()?.success == true) {
+            AuthResult.Success(r.body()!!.data ?: emptyList())
+        } else {
+            AuthResult.Error(r.body()?.message ?: "Propositions indisponibles")
+        }
     }
 
     suspend fun majPosition(lat: Double, lng: Double): AuthResult<Unit> = appel { token ->

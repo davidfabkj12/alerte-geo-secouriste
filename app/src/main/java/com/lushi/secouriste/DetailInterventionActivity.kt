@@ -91,10 +91,8 @@ class DetailInterventionActivity : AppCompatActivity() {
         binding.btnRetour.setOnClickListener { finish() }
         binding.btnAppeler.setOnClickListener { appeler(telephone) }
         binding.btnCloturer.setOnClickListener { ouvrirFeuilleRapport() }
-        binding.btnAnnuler.setOnClickListener {
-            val (titre, message, bouton) = StatutUi.confirmation("annulee")
-            confirmerAction(titre, message, bouton) { changerStatut("annulee", termine = true) }
-        }
+        // btnAnnuler est reconfiguré dynamiquement dans afficherActions() : « Décliner »
+        // tant que l'alerte n'est pas acceptée (en_attente), « Annuler » une fois prise en charge.
 
         charger()
     }
@@ -160,6 +158,7 @@ class DetailInterventionActivity : AppCompatActivity() {
     private fun afficherActions(a: Intervention) {
         binding.cardRapport.visibility = View.GONE
 
+        val enAttente = a.statut == "en_attente"
         val principal: Pair<String, String>? = when (a.statut) {
             "en_attente" -> "en_cours" to getString(R.string.prendre_en_charge)
             "en_cours"   -> "en_route" to getString(R.string.en_route)
@@ -171,15 +170,56 @@ class DetailInterventionActivity : AppCompatActivity() {
             binding.btnPrincipal.text = principal.second
             binding.btnPrincipal.setOnClickListener {
                 val (titre, message, bouton) = StatutUi.confirmation(principal.first)
-                confirmerAction(titre, message, bouton) { changerStatut(principal.first, termine = false) }
+                confirmerAction(titre, message, bouton) {
+                    if (enAttente) accepter(principal.first) else changerStatut(principal.first, termine = false)
+                }
             }
         } else {
             binding.btnPrincipal.visibility = View.GONE
         }
 
-        val active = a.statut != "cloture" && a.statut != "annulee"
+        // Avant acceptation (en_attente) : ni rapport ni « annuler » l'intervention,
+        // seulement décliner la proposition. Une fois prise en charge : clôturer/annuler.
+        val active = a.statut != "cloture" && a.statut != "annulee" && !enAttente
         binding.btnCloturer.visibility = if (active) View.VISIBLE else View.GONE
-        binding.btnAnnuler.visibility = if (active) View.VISIBLE else View.GONE
+        binding.btnAnnuler.visibility = if (active || enAttente) View.VISIBLE else View.GONE
+        if (enAttente) {
+            binding.btnAnnuler.text = getString(R.string.decliner)
+            binding.btnAnnuler.setOnClickListener {
+                confirmerAction(
+                    "Décliner l'alerte",
+                    "Décliner cette alerte ? Elle sera proposée au secouriste disponible suivant.",
+                    getString(R.string.decliner)
+                ) { decliner() }
+            }
+        } else if (active) {
+            binding.btnAnnuler.text = getString(R.string.annuler)
+            binding.btnAnnuler.setOnClickListener {
+                val (titre, message, bouton) = StatutUi.confirmation("annulee")
+                confirmerAction(titre, message, bouton) { changerStatut("annulee", termine = true) }
+            }
+        }
+    }
+
+    /** Accepte la proposition (audit), puis démarre l'intervention au statut donné. */
+    private fun accepter(statutSuivant: String) {
+        val id = alerteId ?: return
+        lifecycleScope.launch {
+            when (val r = repository.repondre(id, "accepter")) {
+                is AuthResult.Success -> changerStatut(statutSuivant, termine = false)
+                is AuthResult.Error -> Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun decliner() {
+        val id = alerteId ?: return
+        lifecycleScope.launch {
+            when (val r = repository.repondre(id, "decliner")) {
+                is AuthResult.Success -> finish()
+                is AuthResult.Error -> Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun ajouterPositionSecouriste(pointCitoyen: GeoPoint) {

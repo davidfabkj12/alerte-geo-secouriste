@@ -65,12 +65,15 @@ class InterventionsFragment : Fragment() {
         binding.btnPrendreEnCharge.setOnClickListener {
             val id = nouvelleAlerteId ?: return@setOnClickListener
             val (titre, message, bouton) = StatutUi.confirmation("en_cours")
-            requireContext().confirmerAction(titre, message, bouton) {
-                majStatutParId(id, "en_cours") {
-                    binding.cardNouvelle.visibility = View.GONE
-                    nouvelleAlerteId = null
-                }
-            }
+            requireContext().confirmerAction(titre, message, bouton) { accepter(id) }
+        }
+        binding.btnDecliner.setOnClickListener {
+            val id = nouvelleAlerteId ?: return@setOnClickListener
+            requireContext().confirmerAction(
+                "Décliner l'alerte",
+                "Décliner cette alerte ? Elle sera proposée au secouriste disponible suivant.",
+                "Décliner"
+            ) { decliner(id) }
         }
         // Voir la nouvelle alerte sur la carte avant de décider.
         binding.cardNouvelle.setOnClickListener {
@@ -78,6 +81,42 @@ class InterventionsFragment : Fragment() {
         }
 
         setupObservers()
+    }
+
+    /** Accepte la proposition (audit), puis démarre l'intervention (statut en_cours). */
+    private fun accepter(alerteId: String) {
+        lifecycleScope.launch {
+            when (val r = repository.repondre(alerteId, "accepter")) {
+                is AuthResult.Success -> majStatutParId(alerteId, "en_cours") {
+                    masquerCarteNouvelle()
+                }
+                is AuthResult.Error -> {
+                    _binding ?: return@launch
+                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun decliner(alerteId: String) {
+        lifecycleScope.launch {
+            when (val r = repository.repondre(alerteId, "decliner")) {
+                is AuthResult.Success -> {
+                    masquerCarteNouvelle()
+                    charger()
+                }
+                is AuthResult.Error -> {
+                    _binding ?: return@launch
+                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun masquerCarteNouvelle() {
+        _binding ?: return
+        binding.cardNouvelle.visibility = View.GONE
+        nouvelleAlerteId = null
     }
 
     override fun onResume() {
@@ -97,12 +136,20 @@ class InterventionsFragment : Fragment() {
             if (notif == null) return@observe
             when {
                 notif.type == "nouvelle_alerte" -> {
+                    // Affichage optimiste immédiat depuis le payload MQTT ; charger()
+                    // ci-dessous reconcilie via mes-propositions (source de vérité).
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
                     val dist = notif.distance_m?.let { " a $it m" } ?: ""
                     binding.tvNouvelleDetail.text = "$type$dist"
                     binding.cardNouvelle.visibility = View.VISIBLE
-                    charger() // l'alerte est désormais assignée : elle apparaît aussi dans la liste
+                    charger()
+                }
+                notif.type == "alerte_liee" -> {
+                    // Alerte du même événement rattachée à l'intervention déjà en cours :
+                    // rien à décider, juste informer.
+                    Toast.makeText(requireContext(), "Une alerte liée a été ajoutée à votre intervention en cours.", Toast.LENGTH_LONG).show()
+                    charger()
                 }
                 notif.statut == "annulee" -> {
                     Toast.makeText(requireContext(), "Une alerte a été annulée par le citoyen.", Toast.LENGTH_LONG).show()
@@ -128,15 +175,6 @@ class InterventionsFragment : Fragment() {
                     binding.progress.visibility = View.GONE
                     adapter.soumettre(r.data)
                     binding.tvVide.visibility = if (r.data.isEmpty()) View.VISIBLE else View.GONE
-                    // La bannière ne doit rester que tant que l'alerte est encore EN ATTENTE.
-                    // Dès qu'elle est prise en charge (statut avancé), clôturée ou annulée
-                    // (absente de la liste active), on la retire — sinon elle restait collée
-                    // après une clôture faite depuis le détail / la notification.
-                    val encoreEnAttente = r.data.any { it.id == nouvelleAlerteId && it.statut == "en_attente" }
-                    if (nouvelleAlerteId != null && !encoreEnAttente) {
-                        binding.cardNouvelle.visibility = View.GONE
-                        nouvelleAlerteId = null
-                    }
                 }
                 is AuthResult.Error -> {
                     _binding ?: return@launch
@@ -144,6 +182,33 @@ class InterventionsFragment : Fragment() {
                     Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
                 }
             }
+            rafraichirProposition()
+        }
+    }
+
+    /**
+     * Source de vérité de la bannière « nouvelle alerte » : avant d'être acceptée,
+     * une alerte proposée n'apparaît PAS dans mes-alertes (secouriste_id pas encore
+     * posé) — seule mes-propositions permet de la (re)trouver, y compris après un
+     * redémarrage de l'app ou une notification MQTT manquée.
+     */
+    private suspend fun rafraichirProposition() {
+        when (val r = repository.mesPropositions()) {
+            is AuthResult.Success -> {
+                _binding ?: return
+                val proposition = r.data.firstOrNull()
+                if (proposition == null) {
+                    binding.cardNouvelle.visibility = View.GONE
+                    nouvelleAlerteId = null
+                } else {
+                    nouvelleAlerteId = proposition.alerte_id
+                    val type = StatutUi.libelleType(proposition.type_incident)
+                    val dist = proposition.distance_metres?.let { " a $it m" } ?: ""
+                    binding.tvNouvelleDetail.text = "$type$dist"
+                    binding.cardNouvelle.visibility = View.VISIBLE
+                }
+            }
+            is AuthResult.Error -> { /* silencieux : ne bloque pas l'affichage des interventions actives */ }
         }
     }
 

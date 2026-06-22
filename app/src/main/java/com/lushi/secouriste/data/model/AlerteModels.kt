@@ -53,11 +53,33 @@ data class ProfilSecouriste(
     val organisation_type: String?
 )
 
+// --- Propositions en attente (GET /secouristes/mes-propositions) ---
+// Avant d'être assignée, une alerte n'apparaît PAS dans mes-alertes : seule cette
+// liste permet de la récupérer (notification MQTT manquée, app relancée…).
+
+data class PropositionsResponse(
+    val success: Boolean,
+    val message: String?,
+    val data: List<Proposition>?
+)
+
+data class Proposition(
+    val tentative_id: String,
+    val distance_metres: Int?,
+    val proposee_at: String?,
+    val alerte_id: String,
+    val type_incident: String,
+    val latitude: Double,
+    val longitude: Double,
+    val description: String?
+)
+
 // --- Requêtes ---
 
 data class StatutRequest(val statut: String)
 data class PositionRequest(val latitude: Double, val longitude: Double)
 data class DisponibiliteRequest(val statut: String) // en_service | hors_service
+data class RepondreRequest(val decision: String) // accepter | decliner
 
 /** Réponse générique sans payload utile (statut/position/disponibilité). */
 data class SimpleResponse(
@@ -66,11 +88,14 @@ data class SimpleResponse(
 )
 
 // --- Notification MQTT (topic notifications/secouriste/{userId}) ---
-// Couvre la nouvelle alerte assignée (type='nouvelle_alerte') ET l'annulation
-// par le citoyen d'une alerte prise en charge (statut='annulee').
+// Couvre : une alerte proposée (type='nouvelle_alerte', à accepter/décliner via
+// /repondre) ; une alerte rattachée à l'intervention en cours, même type/zone
+// qu'une autre alerte (type='alerte_liee', purement informatif) ; et
+// l'annulation par le citoyen d'une alerte prise en charge (statut='annulee').
 data class NotificationSecouriste(
     val type: String?,
     val alerte_id: String,
+    val alerte_principale_id: String?,
     val type_incident: String?,
     val latitude: Double?,
     val longitude: Double?,
