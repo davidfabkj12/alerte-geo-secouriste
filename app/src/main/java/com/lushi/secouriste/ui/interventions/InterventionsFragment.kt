@@ -119,6 +119,16 @@ class InterventionsFragment : Fragment() {
         nouvelleAlerteId = null
     }
 
+    /**
+     * Mention affichée quand la proposition n'est pas neuve : d'autres secouristes
+     * ont été sollicités avant (ils ont décliné, ou leur proposition a expiré).
+     */
+    private fun libelleRefus(refus: Int?): String = when {
+        refus == null || refus <= 0 -> ""
+        refus == 1 -> "\nDéjà proposée à 1 autre secouriste avant vous"
+        else -> "\nDéjà proposée à $refus autres secouristes avant vous"
+    }
+
     override fun onResume() {
         super.onResume()
         charger() // rafraîchit au retour du détail / changement d'onglet
@@ -141,8 +151,15 @@ class InterventionsFragment : Fragment() {
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
                     val dist = notif.distance_m?.let { " a $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist"
+                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(notif.refus_precedents)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
+                    charger()
+                }
+                notif.type == "proposition_expiree" -> {
+                    // La proposition est restée sans réponse au-delà du délai : le
+                    // backend l'a relancée vers un autre secouriste, elle n'est plus valable ici.
+                    if (nouvelleAlerteId == notif.alerte_id) masquerCarteNouvelle()
+                    Toast.makeText(requireContext(), "Proposition expirée : l'alerte a été relancée vers un autre secouriste.", Toast.LENGTH_LONG).show()
                     charger()
                 }
                 notif.type == "alerte_liee" -> {
@@ -204,7 +221,7 @@ class InterventionsFragment : Fragment() {
                     nouvelleAlerteId = proposition.alerte_id
                     val type = StatutUi.libelleType(proposition.type_incident)
                     val dist = proposition.distance_metres?.let { " a $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist"
+                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
                 }
             }

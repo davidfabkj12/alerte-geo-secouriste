@@ -71,7 +71,10 @@ data class Proposition(
     val type_incident: String,
     val latitude: Double,
     val longitude: Double,
-    val description: String?
+    val description: String?,
+    // Nombre de secouristes déjà sollicités avant (déclinés ou expirés) :
+    // le secouriste sait que la proposition n'est pas neuve.
+    val refus_precedents: Int?
 )
 
 // --- Requêtes ---
@@ -89,7 +92,9 @@ data class SimpleResponse(
 
 // --- Notification MQTT (topic notifications/secouriste/{userId}) ---
 // Couvre : une alerte proposée (type='nouvelle_alerte', à accepter/décliner via
-// /repondre) ; une alerte rattachée à l'intervention en cours, même type/zone
+// /repondre) ; une proposition restée sans réponse et relancée vers un autre
+// secouriste (type='proposition_expiree', la bannière doit disparaître) ; une
+// alerte rattachée à l'intervention en cours, même type/zone
 // qu'une autre alerte (type='alerte_liee', purement informatif) ; et
 // l'annulation par le citoyen d'une alerte prise en charge (statut='annulee').
 data class NotificationSecouriste(
@@ -102,5 +107,7 @@ data class NotificationSecouriste(
     val description: String?,
     val distance_m: Int?,
     val statut: String?,
-    val timestamp: String?
+    val timestamp: String?,
+    // Nombre de secouristes déjà sollicités avant (déclinés ou expirés).
+    val refus_precedents: Int?
 )

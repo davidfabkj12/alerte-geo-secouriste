@@ -70,6 +70,11 @@ object MqttManager {
                 try {
                     val notif = gson.fromJson(charge, NotificationSecouriste::class.java)
                     if (notif != null) {
+                        // Repère de mesure (test C, bout en bout) : horodatage de
+                        // l'appareil à la réception de la proposition. Lu par adb logcat.
+                        if (notif.type == "nouvelle_alerte") {
+                            Log.i("MesureTestC", "reception id=${notif.alerte_id} ts=${System.currentTimeMillis()}")
+                        }
                         _notification.postValue(notif)
                         // Notification systeme (marche aussi app en arriere-plan) a la
                         // reception d'une nouvelle alerte assignee par le systeme.
