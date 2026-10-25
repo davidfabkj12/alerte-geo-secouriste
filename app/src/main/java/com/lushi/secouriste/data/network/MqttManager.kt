@@ -1,14 +1,19 @@
 package com.lushi.secouriste.data.network
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
 import com.lushi.secouriste.BuildConfig
+import com.lushi.secouriste.data.model.MqttIdentifiants
 import com.lushi.secouriste.data.model.NotificationSecouriste
 import com.lushi.secouriste.util.NotificationHelper
+import org.eclipse.paho.client.mqttv3.IMqttActionListener
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
+import org.eclipse.paho.client.mqttv3.IMqttToken
 import org.eclipse.paho.client.mqttv3.MqttAsyncClient
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions
@@ -18,14 +23,18 @@ import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
 
 /**
  * Client MQTT du secouriste. S'abonne à `notifications/secouriste/{userId}` (QoS 1)
- * pour recevoir en temps réel : une nouvelle alerte assignée (type='nouvelle_alerte')
- * ou l'annulation par le citoyen d'une alerte prise en charge (statut='annulee').
+ * pour recevoir en temps réel : une alerte proposée (type='nouvelle_alerte'), une
+ * proposition expirée, une alerte liée, ou l'annulation d'une alerte (statut='annulee').
+ * Avec ses identifiants personnels, il ne peut lire que ce topic.
  *
  * Client Paho « pur » ([MqttAsyncClient]) : MqttAndroidClient plante sur Android 12+.
  */
 object MqttManager {
 
     private const val TAG = "MqttManagerSec"
+    private const val DELAI_RELANCE_INITIAL_MS = 2_000L
+    private const val DELAI_RELANCE_MAX_MS = 60_000L
+
     private val gson = Gson()
 
     private var client: MqttAsyncClient? = null
@@ -33,6 +42,12 @@ object MqttManager {
 
     /** Contexte applicatif, pour poster les notifications systeme (alertes assignees). */
     private var appContext: Context? = null
+
+    // Paho ne se reconnecte tout seul qu'APRÈS une première connexion réussie : si le
+    // broker est injoignable au démarrage du service (réseau absent, coupure), on
+    // réessaie nous-mêmes, avec un délai qui double jusqu'à 1 min.
+    private val relance = Handler(Looper.getMainLooper())
+    private var delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
 
     private val _connecte = MutableLiveData(false)
     val connecte: LiveData<Boolean> = _connecte
@@ -42,7 +57,11 @@ object MqttManager {
 
     private fun topic(uid: String) = "notifications/secouriste/$uid"
 
-    fun connecter(context: Context, uid: String) {
+    /**
+     * [identifiants] : compte MQTT personnel (reçu au login). null : repli sur les
+     * identifiants partagés de la configuration (broker en ligne à compte unique).
+     */
+    fun connecter(context: Context, uid: String, identifiants: MqttIdentifiants?) {
         appContext = context.applicationContext
         if (client?.isConnected == true && userId == uid) return
         deconnecter()
@@ -50,7 +69,8 @@ object MqttManager {
 
         // clientId STABLE (sans horodatage) : indispensable pour que le broker
         // reprenne la session persistante et délivre les messages QoS 1 mis en
-        // file pendant une coupure réseau. Un utilisateur = une connexion vive.
+        // file pendant une coupure réseau. (Le broker du projet impose de toute
+        // façon le nom d'utilisateur comme clientId.)
         val clientId = "secouriste-$uid"
         val nouveau = try {
             MqttAsyncClient(ApiClient.BROKER_URL, clientId, MemoryPersistence())
@@ -85,7 +105,8 @@ object MqttManager {
                         }
                     }
                 } catch (e: Exception) {
-                    Log.e(TAG, "Notification illisible : $charge", e)
+                    // Pas de contenu dans le journal : il contient la position du citoyen.
+                    Log.e(TAG, "Notification illisible", e)
                 }
             }
             override fun deliveryComplete(token: IMqttDeliveryToken?) { /* non utilisé */ }
@@ -99,21 +120,45 @@ object MqttManager {
             isAutomaticReconnect = true
             connectionTimeout = 10
             keepAliveInterval = 30
-            // Authentification requise par les brokers en ligne (HiveMQ Cloud).
-            // Vide en local Mosquitto : on n'ajoute rien dans ce cas.
-            if (ApiClient.MQTT_USER.isNotEmpty()) {
-                userName = ApiClient.MQTT_USER
-                password = ApiClient.MQTT_PASS.toCharArray()
+            val user = identifiants?.username ?: ApiClient.MQTT_USER
+            val pass = identifiants?.password ?: ApiClient.MQTT_PASS
+            if (user.isNotEmpty()) {
+                userName = user
+                password = pass.toCharArray()
             }
         }
 
         client = nouveau
+        delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+        tenterConnexion(nouveau, options)
+    }
+
+    private fun tenterConnexion(c: MqttAsyncClient, options: MqttConnectOptions) {
         try {
-            nouveau.connect(options)
+            c.connect(options, null, object : IMqttActionListener {
+                override fun onSuccess(asyncActionToken: IMqttToken?) {
+                    delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+                }
+
+                override fun onFailure(asyncActionToken: IMqttToken?, exception: Throwable?) {
+                    Log.w(TAG, "Connexion au broker impossible (${ApiClient.BROKER_URL})", exception)
+                    _connecte.postValue(false)
+                    planifierRelance(c, options)
+                }
+            })
         } catch (e: MqttException) {
             Log.e(TAG, "Connexion au broker impossible (${ApiClient.BROKER_URL})", e)
-            _connecte.postValue(false)
+            planifierRelance(c, options)
         }
+    }
+
+    private fun planifierRelance(c: MqttAsyncClient, options: MqttConnectOptions) {
+        val delai = delaiRelanceMs
+        delaiRelanceMs = (delaiRelanceMs * 2).coerceAtMost(DELAI_RELANCE_MAX_MS)
+        relance.postDelayed({
+            // Toujours le client courant, et pas déjà reconnecté entre-temps.
+            if (client === c && !c.isConnected) tenterConnexion(c, options)
+        }, delai)
     }
 
     private fun sAbonner(uid: String) {
@@ -127,14 +172,15 @@ object MqttManager {
     fun consommerNotification() { _notification.value = null }
 
     fun deconnecter() {
+        relance.removeCallbacksAndMessages(null)
         val actuel = client ?: return
+        client = null
         try {
             if (actuel.isConnected) actuel.disconnect()
             actuel.close()
         } catch (e: MqttException) {
             Log.w(TAG, "Fermeture MQTT non propre", e)
         }
-        client = null
         userId = null
         _connecte.postValue(false)
     }

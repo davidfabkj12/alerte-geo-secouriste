@@ -3,16 +3,16 @@ package com.lushi.secouriste.data.model
 // --- Interventions (GET /secouristes/mes-alertes et GET /alertes/:id) ---
 
 data class InterventionsResponse(
-    val success: Boolean,
-    val message: String?,
+    override val success: Boolean,
+    override val message: String?,
     val data: List<Intervention>?
-)
+) : ReponseApi
 
 data class AlerteDetailResponse(
-    val success: Boolean,
-    val message: String?,
+    override val success: Boolean,
+    override val message: String?,
     val data: Intervention?
-)
+) : ReponseApi
 
 /** Une alerte / intervention vue par le secouriste (citoyen joint). */
 data class Intervention(
@@ -37,10 +37,10 @@ data class Intervention(
 // --- Profil du secouriste connecté (GET /secouristes/moi) ---
 
 data class ProfilResponse(
-    val success: Boolean,
-    val message: String?,
+    override val success: Boolean,
+    override val message: String?,
     val data: ProfilSecouriste?
-)
+) : ReponseApi
 
 data class ProfilSecouriste(
     val nom: String?,
@@ -58,10 +58,10 @@ data class ProfilSecouriste(
 // liste permet de la récupérer (notification MQTT manquée, app relancée…).
 
 data class PropositionsResponse(
-    val success: Boolean,
-    val message: String?,
+    override val success: Boolean,
+    override val message: String?,
     val data: List<Proposition>?
-)
+) : ReponseApi
 
 data class Proposition(
     val tentative_id: String,
@@ -86,9 +86,9 @@ data class RepondreRequest(val decision: String) // accepter | decliner
 
 /** Réponse générique sans payload utile (statut/position/disponibilité). */
 data class SimpleResponse(
-    val success: Boolean,
-    val message: String?
-)
+    override val success: Boolean,
+    override val message: String?
+) : ReponseApi
 
 // --- Notification MQTT (topic notifications/secouriste/{userId}) ---
 // Couvre : une alerte proposée (type='nouvelle_alerte', à accepter/décliner via

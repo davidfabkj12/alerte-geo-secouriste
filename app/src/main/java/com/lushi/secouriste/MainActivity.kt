@@ -37,11 +37,15 @@ class MainActivity : AppCompatActivity() {
     private val permissionLocLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        // Permission accordée alors qu'on est en service : relance le service pour activer le GPS.
-        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true &&
-            DisponibiliteState.enService.value == true
-        ) {
+        if (DisponibiliteState.enService.value != true) return@registerForActivityResult
+        if (permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true) {
             InterventionService.demarrer(this)
+        } else {
+            // Sans position, le dispatch ne peut pas proposer d'alertes à ce secouriste
+            // (et Android 14+ refuse le service de premier plan) : hors service.
+            android.widget.Toast.makeText(this, R.string.localisation_requise, android.widget.Toast.LENGTH_LONG).show()
+            DisponibiliteState.definir(false)
+            lifecycleScope.launch { repository.majDisponibilite("hors_service") }
         }
     }
 
@@ -108,17 +112,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Assure la permission de localisation (partage GPS) puis (re)démarre le service. */
+    /**
+     * (Re)démarre le service si la localisation est autorisée ; sinon la demande
+     * d'abord, le service démarrant dans le retour de la demande. Le démarrer sans
+     * la permission faisait planter l'app sur Android 14+.
+     */
     private fun demarrerService() {
-        val accorde = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!accorde) {
+        if (!InterventionService.demarrer(this)) {
             permissionLocLauncher.launch(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             )
         }
-        InterventionService.demarrer(this)
     }
 
     /** Demande POST_NOTIFICATIONS (Android 13+) pour afficher les alertes assignées. */

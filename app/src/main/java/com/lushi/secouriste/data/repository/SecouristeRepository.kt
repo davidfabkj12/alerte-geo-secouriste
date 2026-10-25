@@ -10,6 +10,7 @@ import com.lushi.secouriste.data.model.RepondreRequest
 import com.lushi.secouriste.data.model.StatutRequest
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.util.messageReseau
+import com.lushi.secouriste.util.messageServeur
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -27,7 +28,7 @@ class SecouristeRepository(
         if (r.isSuccessful && r.body()?.success == true) {
             AuthResult.Success(r.body()!!.data ?: emptyList())
         } else {
-            AuthResult.Error(r.body()?.message ?: "Impossible de charger vos interventions")
+            AuthResult.Error(messageServeur(r, "Impossible de charger vos interventions"))
         }
     }
 
@@ -37,14 +38,14 @@ class SecouristeRepository(
         if (r.isSuccessful && r.body()?.success == true && r.body()?.data != null) {
             AuthResult.Success(r.body()!!.data!!)
         } else {
-            AuthResult.Error(r.body()?.message ?: "Alerte introuvable")
+            AuthResult.Error(messageServeur(r, "Alerte introuvable"))
         }
     }
 
     suspend fun majStatut(id: String, statut: String): AuthResult<Unit> = appel { token ->
         val r = apiService.majStatut(token, id, StatutRequest(statut))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
-        else AuthResult.Error(r.body()?.message ?: "Mise à jour impossible")
+        else AuthResult.Error(messageServeur(r, "Mise à jour impossible"))
     }
 
     /**
@@ -55,7 +56,7 @@ class SecouristeRepository(
     suspend fun repondre(id: String, decision: String): AuthResult<Unit> = appel { token ->
         val r = apiService.repondre(token, id, RepondreRequest(decision))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
-        else AuthResult.Error(r.body()?.message ?: "Réponse non enregistrée")
+        else AuthResult.Error(messageServeur(r, "Réponse non enregistrée"))
     }
 
     /** Propositions en attente de réponse (récupération après redémarrage / notif manquée). */
@@ -64,20 +65,20 @@ class SecouristeRepository(
         if (r.isSuccessful && r.body()?.success == true) {
             AuthResult.Success(r.body()!!.data ?: emptyList())
         } else {
-            AuthResult.Error(r.body()?.message ?: "Propositions indisponibles")
+            AuthResult.Error(messageServeur(r, "Propositions indisponibles"))
         }
     }
 
     suspend fun majPosition(lat: Double, lng: Double): AuthResult<Unit> = appel { token ->
         val r = apiService.majPosition(token, PositionRequest(lat, lng))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
-        else AuthResult.Error(r.body()?.message ?: "Position non transmise")
+        else AuthResult.Error(messageServeur(r, "Position non transmise"))
     }
 
     suspend fun majDisponibilite(statut: String): AuthResult<Unit> = appel { token ->
         val r = apiService.majDisponibilite(token, DisponibiliteRequest(statut))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
-        else AuthResult.Error(r.body()?.message ?: "Changement de disponibilité impossible")
+        else AuthResult.Error(messageServeur(r, "Changement de disponibilité impossible"))
     }
 
     /** Profil du secouriste connecté (identité + organisation). */
@@ -86,7 +87,7 @@ class SecouristeRepository(
         if (r.isSuccessful && r.body()?.success == true && r.body()?.data != null) {
             AuthResult.Success(r.body()!!.data!!)
         } else {
-            AuthResult.Error(r.body()?.message ?: "Profil indisponible")
+            AuthResult.Error(messageServeur(r, "Profil indisponible"))
         }
     }
 
@@ -96,7 +97,7 @@ class SecouristeRepository(
         if (r.isSuccessful && r.body()?.success == true) {
             AuthResult.Success(r.body()!!.data ?: emptyList())
         } else {
-            AuthResult.Error(r.body()?.message ?: "Historique indisponible")
+            AuthResult.Error(messageServeur(r, "Historique indisponible"))
         }
     }
 
@@ -105,7 +106,7 @@ class SecouristeRepository(
         val texteBody = texte.toRequestBody("text/plain".toMediaTypeOrNull())
         val r = apiService.envoyerRapport(token, id, texteBody, fichier)
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
-        else AuthResult.Error(r.body()?.message ?: "Rapport non envoyé")
+        else AuthResult.Error(messageServeur(r, "Rapport non envoyé"))
     }
 
     /** Télécharge le PDF du rapport (octets bruts). */
@@ -113,7 +114,7 @@ class SecouristeRepository(
         val r = apiService.telechargerRapport(token, id)
         val corps = r.body()
         if (r.isSuccessful && corps != null) AuthResult.Success(corps.bytes())
-        else AuthResult.Error("PDF indisponible")
+        else AuthResult.Error("PDF indisponible")  // corps binaire : pas de message JSON
     }
 
     private suspend fun <T> appel(bloc: suspend (token: String) -> AuthResult<T>): AuthResult<T> {

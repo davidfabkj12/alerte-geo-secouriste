@@ -14,6 +14,22 @@ val localProps = Properties().apply {
 fun backendProp(key: String, default: String): String =
     localProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: default
 
+// URL du backend et du broker. En dev, construites depuis apiHost/apiPort et
+// mqttHost/mqttPort/mqttTls (HTTP / tcp sur le réseau local). En production,
+// URL complètes : releaseApiBaseUrl=https://DOMAINE/api/ et
+// releaseMqttUrl=wss://DOMAINE/mqtt (voir docker-compose.prod.yml du backend).
+fun urlApi(portParDefaut: String): String = backendProp(
+    "apiBaseUrl",
+    "http://${backendProp("apiHost", "10.0.2.2")}:${backendProp("apiPort", portParDefaut)}/api/"
+)
+val urlMqtt: String = backendProp(
+    "mqttUrl",
+    (if (backendProp("mqttTls", "false").toBoolean()) "ssl" else "tcp") +
+        "://${backendProp("mqttHost", backendProp("apiHost", "10.0.2.2"))}:${backendProp("mqttPort", "1883")}"
+)
+val releaseApiBaseUrl: String = backendProp("releaseApiBaseUrl", "")
+val releaseMqttUrl: String = backendProp("releaseMqttUrl", "")
+
 android {
     namespace = "com.lushi.secouriste"
     compileSdk = 36
@@ -28,27 +44,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
 
-        // Hôte + port du backend REST.
-        buildConfigField("String", "API_HOST", "\"${backendProp("apiHost", "10.0.2.2")}\"")
-        buildConfigField("String", "API_PORT", "\"${backendProp("apiPort", "3000")}\"")
-
-        // Broker MQTT : LOCAL (Mosquitto, défaut = même hôte que l'API, 1883, clair)
-        // ou ONLINE (HiveMQ Cloud : mqttTls=true, mqttPort=8883, mqttHost/mqttUser/mqttPass).
-        // Tout est dans local.properties (non commité) — aucun secret en dur.
-        buildConfigField("String",  "MQTT_HOST", "\"${backendProp("mqttHost", backendProp("apiHost", "10.0.2.2"))}\"")
-        buildConfigField("String",  "MQTT_PORT", "\"${backendProp("mqttPort", "1883")}\"")
-        buildConfigField("boolean", "MQTT_TLS",  backendProp("mqttTls", "false"))
+        // Identifiants MQTT partagés : uniquement pour un broker en ligne à compte
+        // unique (HiveMQ). Avec le broker du projet, chaque secouriste reçoit ses
+        // propres identifiants au login et ceux-ci restent vides.
         buildConfigField("String",  "MQTT_USER", "\"${backendProp("mqttUser", "")}\"")
         buildConfigField("String",  "MQTT_PASS", "\"${backendProp("mqttPass", "")}\"")
+
+        buildConfigField("String", "API_BASE_URL", "\"${urlApi("3000")}\"")
+        buildConfigField("String", "MQTT_URL", "\"$urlMqtt\"")
     }
 
     buildTypes {
         debug {
             // Backend Docker exposé sur 3005 (le 3000 est pris sur le poste de dev).
-            buildConfigField("String", "API_HOST", "\"${backendProp("apiHost", "10.0.2.2")}\"")
-            buildConfigField("String", "API_PORT", "\"${backendProp("apiPort", "3005")}\"")
+            buildConfigField("String", "API_BASE_URL", "\"${urlApi("3005")}\"")
         }
         release {
+            // Production : HTTPS et MQTT chiffré obligatoires (vérifié avant le build,
+            // et le trafic en clair est de toute façon bloqué hors debug).
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
+            buildConfigField("String", "MQTT_URL", "\"$releaseMqttUrl\"")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -63,6 +78,11 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+    testOptions {
+        // Tests JVM : les appels au SDK Android non simulés (ex. android.util.Log)
+        // renvoient une valeur par défaut au lieu de lever « Method not mocked ».
+        unitTests.isReturnDefaultValues = true
     }
 }
 
@@ -106,5 +126,21 @@ dependencies {
 
     // Tests
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    testImplementation("io.mockk:mockk:1.13.13")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+// Un build release ne doit jamais partir avec une adresse en clair ou vide.
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        if (!releaseApiBaseUrl.startsWith("https://") ||
+            !(releaseMqttUrl.startsWith("wss://") || releaseMqttUrl.startsWith("ssl://"))
+        ) {
+            throw GradleException(
+                "Build release : définir releaseApiBaseUrl (https://…/api/) et " +
+                    "releaseMqttUrl (wss://…/mqtt) dans local.properties."
+            )
+        }
+    }
 }

@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.lushi.secouriste.DetailInterventionActivity
+import com.lushi.secouriste.InterventionService
 import com.lushi.secouriste.R
 import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.model.Intervention
@@ -21,6 +22,7 @@ import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
+import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
@@ -191,6 +193,10 @@ class InterventionsFragment : Fragment() {
                     _binding ?: return@launch
                     binding.progress.visibility = View.GONE
                     adapter.soumettre(r.data)
+                    // GPS précis seulement pendant une intervention (batterie, data).
+                    InterventionService.signalerIntervention(
+                        requireContext(), r.data.isNotEmpty(), DisponibiliteState.enService.value == true
+                    )
                     binding.tvVide.visibility = if (r.data.isEmpty()) View.VISIBLE else View.GONE
                 }
                 is AuthResult.Error -> {
@@ -239,8 +245,15 @@ class InterventionsFragment : Fragment() {
     private fun majStatutParId(id: String, statut: String, onSucces: () -> Unit) {
         lifecycleScope.launch {
             when (val r = repository.majStatut(id, statut)) {
-                is AuthResult.Success -> { onSucces(); charger() }
-                is AuthResult.Error -> Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                is AuthResult.Success -> {
+                    _binding ?: return@launch
+                    onSucces(); charger()
+                }
+                is AuthResult.Error -> {
+                    // Fragment détaché pendant l'appel : requireContext() planterait.
+                    _binding ?: return@launch
+                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }

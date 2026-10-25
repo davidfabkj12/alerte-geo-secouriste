@@ -5,6 +5,7 @@ import com.lushi.secouriste.data.model.AuthResponse
 import com.lushi.secouriste.data.model.DisponibiliteRequest
 import com.lushi.secouriste.data.model.InterventionsResponse
 import com.lushi.secouriste.data.model.LoginRequest
+import com.lushi.secouriste.data.model.MqttIdentifiantsResponse
 import com.lushi.secouriste.data.model.PositionRequest
 import com.lushi.secouriste.data.model.ProfilResponse
 import com.lushi.secouriste.data.model.PropositionsResponse
@@ -29,6 +30,12 @@ interface ApiService {
 
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): Response<AuthResponse>
+
+    /** Identifiants MQTT personnels (session ouverte avant leur mise en place). */
+    @GET("auth/mqtt")
+    suspend fun identifiantsMqtt(
+        @Header("Authorization") token: String
+    ): Response<MqttIdentifiantsResponse>
 
     @GET("secouristes/mes-alertes")
     suspend fun mesInterventions(
