@@ -30,7 +30,7 @@ class AuthRepositoryTest {
 
     private val ids = MqttIdentifiants("s1", "mot-de-passe-derive")
     private fun utilisateur(role: String) =
-        UserData("s1", "Mwamba", "Nathan", "s@alerte.cd", "+243970000003", role)
+        UserData("s1", "Secouriste", "Demo", "s@alerte.cd", "+243970000003", role)
 
     @Before
     fun setup() {
