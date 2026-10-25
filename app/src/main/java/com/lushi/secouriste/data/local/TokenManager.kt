@@ -3,6 +3,7 @@ package com.lushi.secouriste.data.local
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.lushi.secouriste.data.model.MqttIdentifiants
 
 /** Stockage chiffré du token JWT et de l'identité du secouriste connecté. */
 class TokenManager(context: Context) {
@@ -43,6 +44,20 @@ class TokenManager(context: Context) {
     fun getEmail(): String = prefs.getString(KEY_EMAIL, "") ?: ""
     fun getTelephone(): String = prefs.getString(KEY_TELEPHONE, "") ?: ""
 
+    /** Identifiants MQTT personnels (null : pas encore reçus, ou broker à compte partagé). */
+    fun saveMqttIdentifiants(ids: MqttIdentifiants) =
+        prefs.edit().putString(KEY_MQTT_USER, ids.username).putString(KEY_MQTT_PASS, ids.password).apply()
+
+    fun getMqttIdentifiants(): MqttIdentifiants? {
+        val u = prefs.getString(KEY_MQTT_USER, null) ?: return null
+        val p = prefs.getString(KEY_MQTT_PASS, null) ?: return null
+        return MqttIdentifiants(u, p)
+    }
+
+    /** Dernière disponibilité connue (repli si le serveur est injoignable au lancement). */
+    fun saveEnService(actif: Boolean) = prefs.edit().putBoolean(KEY_EN_SERVICE, actif).apply()
+    fun isEnService(): Boolean = prefs.getBoolean(KEY_EN_SERVICE, false)
+
     fun isLoggedIn(): Boolean = getToken() != null
     fun clear() = prefs.edit().clear().apply()
 
@@ -54,5 +69,8 @@ class TokenManager(context: Context) {
         private const val KEY_PRENOM    = "user_prenom"
         private const val KEY_EMAIL     = "user_email"
         private const val KEY_TELEPHONE = "user_telephone"
+        private const val KEY_EN_SERVICE = "en_service"
+        private const val KEY_MQTT_USER = "mqtt_user"
+        private const val KEY_MQTT_PASS = "mqtt_pass"
     }
 }

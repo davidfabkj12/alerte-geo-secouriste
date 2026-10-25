@@ -69,4 +69,5 @@
     <string name="voir_pdf">Voir le PDF</string>
     <string name="rapport_envoye">Rapport enregistre</string>
     <string name="aucun_rapport">Aucun rapport pour cette intervention.</string>
+    <string name="localisation_requise">La localisation est nécessaire pour être en service : c\'est elle qui permet de vous proposer les alertes proches de vous.</string>
 </resources>

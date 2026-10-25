@@ -13,6 +13,7 @@ import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -25,6 +26,8 @@ import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.network.ApiClient
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.data.network.MqttManager
+import com.lushi.secouriste.data.repository.AuthRepository
+import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +37,13 @@ import kotlinx.coroutines.launch
 
 /**
  * Service de premier plan actif tant que le secouriste est « en service ». Il maintient
- * vivants, même app fermée : la connexion MQTT (réception des alertes assignées →
- * notification système via [MqttManager]) et le partage de position GPS (le citoyen voit
- * le secouriste se déplacer). Notification permanente non balayable.
+ * vivants, même app fermée : la connexion MQTT (réception des alertes proposées →
+ * notification système via [MqttManager]) et le partage de position GPS. Notification
+ * permanente non balayable.
+ *
+ * GPS adaptatif (batterie et forfait data) :
+ * - en intervention : haute précision toutes les ~8 s (le citoyen suit le secouriste) ;
+ * - sinon : précision « équilibrée » toutes les ~60 s, suffisante pour le dispatch.
  */
 class InterventionService : Service() {
 
@@ -44,24 +51,60 @@ class InterventionService : Service() {
     private lateinit var fused: FusedLocationProviderClient
     private var locationCallback: LocationCallback? = null
     private lateinit var repository: SecouristeRepository
+    private lateinit var tokenManager: TokenManager
+    private var modeIntervention: Boolean? = null
+    private var auPremierPlan = false
 
     override fun onCreate() {
         super.onCreate()
         fused = LocationServices.getFusedLocationProviderClient(this)
+        tokenManager = TokenManager(this)
         repository = SecouristeRepository(
-            ApiClient.retrofit.create(ApiService::class.java), TokenManager(this)
+            ApiClient.retrofit.create(ApiService::class.java), tokenManager
         )
-        demarrerForeground()
+        auPremierPlan = demarrerForeground()
+        if (!auPremierPlan) stopSelf()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // (Re)connecte le temps réel et (re)démarre le GPS — idempotent.
-        TokenManager(this).getUserId()?.let { MqttManager.connecter(applicationContext, it) }
-        demarrerGps()
+        if (!auPremierPlan) return START_NOT_STICKY
+        connecterTempsReel()
+        if (intent?.hasExtra(EXTRA_EN_INTERVENTION) == true) {
+            configurerGps(intent.getBooleanExtra(EXTRA_EN_INTERVENTION, false))
+        } else {
+            // Démarrage simple ou redémarrage par le système (START_STICKY, intent
+            // null) : on déduit le mode des interventions en cours côté serveur.
+            if (modeIntervention == null) configurerGps(false)
+            scope.launch {
+                val r = repository.mesInterventions()
+                if (r is AuthResult.Success) configurerGps(r.data.isNotEmpty())
+            }
+        }
         return START_STICKY
     }
 
-    private fun demarrerForeground() {
+    /** (Re)connecte le temps réel avec les identifiants MQTT personnels — idempotent. */
+    private fun connecterTempsReel() {
+        val uid = tokenManager.getUserId() ?: return
+        val dejaRecus = tokenManager.getMqttIdentifiants()
+        if (dejaRecus != null) {
+            MqttManager.connecter(applicationContext, uid, dejaRecus)
+            return
+        }
+        scope.launch {
+            val repo = AuthRepository(ApiClient.retrofit.create(ApiService::class.java), tokenManager)
+            MqttManager.connecter(applicationContext, uid, repo.identifiantsMqtt())
+        }
+    }
+
+    /**
+     * Passe au premier plan avec le type « location ». Depuis Android 14, ce type
+     * exige la permission de localisation : sans elle, startForeground lève une
+     * SecurityException (même sans type, le type du manifeste s'applique). On ne
+     * démarre donc le service qu'une fois la permission accordée (voir [demarrer]),
+     * et si elle a été retirée entre-temps, on s'arrête au lieu de planter.
+     */
+    private fun demarrerForeground(): Boolean {
         creerCanal()
         val pending = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
@@ -76,34 +119,41 @@ class InterventionService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(pending)
             .build()
-        try {
+        return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
             } else {
                 startForeground(NOTIF_ID, notif)
             }
+            true
         } catch (e: Exception) {
-            // Sur certaines versions, le type location exige la permission : repli sans type.
-            startForeground(NOTIF_ID, notif)
+            Log.w(TAG, "Service de premier plan impossible (permission de localisation ?)", e)
+            false
         }
     }
 
-    private fun demarrerGps() {
-        if (locationCallback != null) return
-        val accorde = ContextCompat.checkSelfPermission(
-            this, Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (!accorde) return
-        val requete = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 8000L)
-            .setMinUpdateIntervalMillis(5000L).build()
-        locationCallback = object : LocationCallback() {
+    private fun configurerGps(enIntervention: Boolean) {
+        if (modeIntervention == enIntervention && locationCallback != null) return
+        if (!permissionLocalisation(this)) return
+        locationCallback?.let { fused.removeLocationUpdates(it) }
+        modeIntervention = enIntervention
+
+        val requete = if (enIntervention) {
+            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 8_000L)
+                .setMinUpdateIntervalMillis(5_000L).build()
+        } else {
+            LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 60_000L)
+                .setMinUpdateIntervalMillis(30_000L).build()
+        }
+        val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
                 val loc: Location = result.lastLocation ?: return
                 scope.launch { repository.majPosition(loc.latitude, loc.longitude) }
             }
         }
+        locationCallback = callback
         try {
-            fused.requestLocationUpdates(requete, locationCallback!!, Looper.getMainLooper())
+            fused.requestLocationUpdates(requete, callback, Looper.getMainLooper())
         } catch (e: SecurityException) {
             locationCallback = null
         }
@@ -133,12 +183,40 @@ class InterventionService : Service() {
     }
 
     companion object {
+        private const val TAG = "InterventionService"
         private const val CANAL_SERVICE = "secouriste_service"
         private const val NOTIF_ID = 42
+        private const val EXTRA_EN_INTERVENTION = "en_intervention"
 
-        fun demarrer(context: Context) {
+        fun permissionLocalisation(context: Context): Boolean =
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+
+        /**
+         * Démarre le service, seulement si la localisation est autorisée (sinon
+         * Android 14+ refuse le service de premier plan de type « location »).
+         * Renvoie false si la permission manque : à l'appelant de la demander.
+         */
+        fun demarrer(context: Context): Boolean {
+            if (!permissionLocalisation(context)) return false
             ContextCompat.startForegroundService(
                 context, Intent(context, InterventionService::class.java)
+            )
+            return true
+        }
+
+        /**
+         * Signale si le secouriste a une intervention en cours, pour adapter la
+         * fréquence et la précision du GPS. Sans effet si le service ne tourne pas
+         * (hors service) : on ne le démarre pas pour ça.
+         */
+        fun signalerIntervention(context: Context, enIntervention: Boolean, enService: Boolean) {
+            if (!enService || !permissionLocalisation(context)) return
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, InterventionService::class.java)
+                    .putExtra(EXTRA_EN_INTERVENTION, enIntervention)
             )
         }
 

@@ -54,9 +54,15 @@ class ProfilFragment : Fragment() {
         binding.tvEmail.text = tokenManager.getEmail()
         binding.tvTelephone.text = tokenManager.getTelephone()
 
-        // Disponibilité : initialisée depuis l'état partagé, pilote le suivi GPS via MainActivity.
-        binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: true
+        // Disponibilité : reflète l'état partagé (qui peut changer après coup, quand
+        // MainActivity a lu l'état serveur) et pilote le suivi GPS via MainActivity.
+        binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
+        DisponibiliteState.enService.observe(viewLifecycleOwner) { actif ->
+            if (binding.switchDispo.isChecked != actif) binding.switchDispo.isChecked = actif
+        }
         binding.switchDispo.setOnCheckedChangeListener { _, checked ->
+            // Changement venu de l'état partagé (observer ci-dessus) : rien à envoyer.
+            if (checked == DisponibiliteState.enService.value) return@setOnCheckedChangeListener
             DisponibiliteState.definir(checked)
             lifecycleScope.launch {
                 val r = repository.majDisponibilite(if (checked) "en_service" else "hors_service")

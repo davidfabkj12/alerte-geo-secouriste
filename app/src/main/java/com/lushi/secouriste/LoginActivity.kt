@@ -30,7 +30,7 @@ class LoginActivity : AppCompatActivity() {
         repository = AuthRepository(ApiClient.retrofit.create(ApiService::class.java), tokenManager)
 
         if (tokenManager.isLoggedIn()) {
-            allerVersAccueil()
+            allerVersAccueil(depuisLogin = false)
             return
         }
 
@@ -45,7 +45,7 @@ class LoginActivity : AppCompatActivity() {
             chargement(true)
             lifecycleScope.launch {
                 when (val r = repository.login(email, password)) {
-                    is AuthResult.Success -> allerVersAccueil()
+                    is AuthResult.Success -> allerVersAccueil(depuisLogin = true)
                     is AuthResult.Error -> {
                         chargement(false)
                         afficherErreur(r.message)
@@ -67,8 +67,9 @@ class LoginActivity : AppCompatActivity() {
 
     private fun cacherErreur() { binding.tvError.visibility = View.GONE }
 
-    private fun allerVersAccueil() {
-        startActivity(Intent(this, MainActivity::class.java))
+    private fun allerVersAccueil(depuisLogin: Boolean) {
+        startActivity(Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_DEPUIS_LOGIN, depuisLogin))
         finish()
     }
 }

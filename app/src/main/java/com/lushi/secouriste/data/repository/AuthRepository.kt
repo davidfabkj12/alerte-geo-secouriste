@@ -1,11 +1,12 @@
 package com.lushi.secouriste.data.repository
 
-import com.google.gson.Gson
 import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.model.AuthResponse
 import com.lushi.secouriste.data.model.LoginRequest
+import com.lushi.secouriste.data.model.MqttIdentifiants
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.util.messageReseau
+import com.lushi.secouriste.util.messageServeur
 import retrofit2.Response
 
 class AuthRepository(
@@ -26,6 +27,7 @@ class AuthRepository(
                 tokenManager.saveUserRole(data.user.role)
                 tokenManager.saveUserName(data.user.nom, data.user.prenom)
                 tokenManager.saveContact(data.user.email, data.user.telephone)
+                data.mqtt?.let { tokenManager.saveMqttIdentifiants(it) }
                 AuthResult.Success(Unit)
             } else {
                 AuthResult.Error(messageErreur(response, "Identifiants incorrects"))
@@ -35,17 +37,22 @@ class AuthRepository(
         }
     }
 
-    /** Lit le message serveur, y compris sur statut d'erreur (errorBody pour 4xx/5xx). */
-    private fun messageErreur(response: Response<AuthResponse>, fallback: String): String {
-        response.body()?.message?.let { if (it.isNotBlank()) return it }
-        response.errorBody()?.string()?.let { raw ->
-            if (raw.isNotBlank()) {
-                try {
-                    Gson().fromJson(raw, AuthResponse::class.java)?.message
-                        ?.let { if (it.isNotBlank()) return it }
-                } catch (_: Exception) { /* corps non-JSON */ }
-            }
+    /**
+     * Identifiants MQTT personnels : ceux reçus au login, sinon demandés au backend
+     * (session ouverte avant leur mise en place) puis mémorisés. null si le backend
+     * n'en fournit pas (broker à compte partagé) ou s'il est injoignable.
+     */
+    suspend fun identifiantsMqtt(): MqttIdentifiants? {
+        tokenManager.getMqttIdentifiants()?.let { return it }
+        val token = tokenManager.getToken() ?: return null
+        return try {
+            val r = apiService.identifiantsMqtt("Bearer $token")
+            r.body()?.data?.takeIf { r.isSuccessful }?.also { tokenManager.saveMqttIdentifiants(it) }
+        } catch (e: Exception) {
+            null
         }
-        return fallback
     }
+
+    private fun messageErreur(response: Response<AuthResponse>, fallback: String): String =
+        messageServeur(response, fallback)
 }
