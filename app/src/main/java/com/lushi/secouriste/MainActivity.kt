@@ -16,10 +16,12 @@ import com.lushi.secouriste.data.network.ApiClient
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.data.network.MqttManager
 import com.lushi.secouriste.data.network.SessionManager
+import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.ActivityMainBinding
 import com.lushi.secouriste.util.DisponibiliteState
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Hôte des onglets (Interventions / Profil) + logique transverse : déconnexion sur
@@ -61,8 +63,10 @@ class MainActivity : AppCompatActivity() {
             .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
         binding.bottomNav.setupWithNavController(navHostFragment.navController)
 
-        // Le service de premier plan (MQTT + GPS) suit la disponibilité.
+        // Le service de premier plan (MQTT + GPS) suit la disponibilité, mémorisée
+        // localement pour le prochain lancement hors réseau.
         DisponibiliteState.enService.observe(this) { actif ->
+            tokenManager.saveEnService(actif)
             if (actif) demarrerService() else InterventionService.arreter(this)
         }
 
@@ -73,10 +77,34 @@ class MainActivity : AppCompatActivity() {
 
         demanderPermissionNotifications()
 
-        // Au premier lancement : se mettre en service (ouvrir l'app = disponible).
-        if (savedInstanceState == null) {
+        if (!DisponibiliteState.initialise) {
+            initialiserDisponibilite(
+                depuisLogin = savedInstanceState == null &&
+                    intent.getBooleanExtra(EXTRA_DEPUIS_LOGIN, false)
+            )
+        }
+    }
+
+    /**
+     * Juste après une connexion : se connecter = se rendre disponible. Aux lancements
+     * suivants (session déjà ouverte), on reprend l'état réel du serveur au lieu de
+     * forcer « en service » : un secouriste qui s'était mis hors service ne doit pas
+     * recevoir d'alertes simplement parce qu'il a rouvert l'app. Hors réseau, repli
+     * sur la dernière valeur connue.
+     */
+    private fun initialiserDisponibilite(depuisLogin: Boolean) {
+        if (depuisLogin) {
             DisponibiliteState.definir(true)
             lifecycleScope.launch { repository.majDisponibilite("en_service") }
+            return
+        }
+        DisponibiliteState.definir(tokenManager.isEnService())
+        lifecycleScope.launch {
+            val r = repository.monProfil()
+            if (r is AuthResult.Success && r.data.statut != null) {
+                // en_intervention compte comme disponible : le GPS doit continuer.
+                DisponibiliteState.definir(r.data.statut != "hors_service")
+            }
         }
     }
 
@@ -103,8 +131,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Déconnexion explicite (bouton du Profil). */
+    /**
+     * Déconnexion explicite (bouton du Profil). On se déclare d'abord hors service :
+     * sinon le backend continue de proposer des alertes à un compte déconnecté, et
+     * chaque proposition bloque l'alerte 45 s avant d'être relancée. Borné à 3 s :
+     * hors réseau, on se déconnecte quand même.
+     */
     fun deconnecter() {
+        lifecycleScope.launch {
+            withTimeoutOrNull(3000) { repository.majDisponibilite("hors_service") }
+            fermerSession()
+        }
+    }
+
+    /** Session expirée / compte suspendu : le token n'est plus valide, pas d'appel serveur. */
+    private fun deconnecterSession() {
+        android.widget.Toast.makeText(this, R.string.session_expiree, android.widget.Toast.LENGTH_LONG).show()
+        fermerSession()
+    }
+
+    private fun fermerSession() {
+        DisponibiliteState.reinitialiser()
         InterventionService.arreter(this)
         MqttManager.deconnecter()
         tokenManager.clear()
@@ -113,8 +160,8 @@ class MainActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun deconnecterSession() {
-        android.widget.Toast.makeText(this, R.string.session_expiree, android.widget.Toast.LENGTH_LONG).show()
-        deconnecter()
+    companion object {
+        /** true quand MainActivity est ouverte juste après une connexion réussie. */
+        const val EXTRA_DEPUIS_LOGIN = "depuis_login"
     }
 }

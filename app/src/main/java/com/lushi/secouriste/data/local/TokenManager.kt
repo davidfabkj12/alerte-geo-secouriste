@@ -43,6 +43,10 @@ class TokenManager(context: Context) {
     fun getEmail(): String = prefs.getString(KEY_EMAIL, "") ?: ""
     fun getTelephone(): String = prefs.getString(KEY_TELEPHONE, "") ?: ""
 
+    /** Dernière disponibilité connue (repli si le serveur est injoignable au lancement). */
+    fun saveEnService(actif: Boolean) = prefs.edit().putBoolean(KEY_EN_SERVICE, actif).apply()
+    fun isEnService(): Boolean = prefs.getBoolean(KEY_EN_SERVICE, false)
+
     fun isLoggedIn(): Boolean = getToken() != null
     fun clear() = prefs.edit().clear().apply()
 
@@ -54,5 +58,6 @@ class TokenManager(context: Context) {
         private const val KEY_PRENOM    = "user_prenom"
         private const val KEY_EMAIL     = "user_email"
         private const val KEY_TELEPHONE = "user_telephone"
+        private const val KEY_EN_SERVICE = "en_service"
     }
 }

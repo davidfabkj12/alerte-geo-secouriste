@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
+import com.lushi.secouriste.BuildConfig
 import com.lushi.secouriste.data.model.NotificationSecouriste
 import com.lushi.secouriste.util.NotificationHelper
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken
@@ -71,8 +72,9 @@ object MqttManager {
                     val notif = gson.fromJson(charge, NotificationSecouriste::class.java)
                     if (notif != null) {
                         // Repère de mesure (test C, bout en bout) : horodatage de
-                        // l'appareil à la réception de la proposition. Lu par adb logcat.
-                        if (notif.type == "nouvelle_alerte") {
+                        // l'appareil à la réception de la proposition. Lu par adb logcat
+                        // (tests-terrain/). Builds debug uniquement.
+                        if (BuildConfig.DEBUG && notif.type == "nouvelle_alerte") {
                             Log.i("MesureTestC", "reception id=${notif.alerte_id} ts=${System.currentTimeMillis()}")
                         }
                         _notification.postValue(notif)
