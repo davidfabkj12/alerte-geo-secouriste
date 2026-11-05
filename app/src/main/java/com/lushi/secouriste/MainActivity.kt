@@ -1,16 +1,20 @@
 package com.lushi.secouriste
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.network.ApiClient
 import com.lushi.secouriste.data.network.ApiService
@@ -71,7 +75,12 @@ class MainActivity : AppCompatActivity() {
         // localement pour le prochain lancement hors réseau.
         DisponibiliteState.enService.observe(this) { actif ->
             tokenManager.saveEnService(actif)
-            if (actif) demarrerService() else InterventionService.arreter(this)
+            if (actif) {
+                demarrerService()
+                proposerExclusionBatterie()
+            } else {
+                InterventionService.arreter(this)
+            }
         }
 
         // Session expirée / compte suspendu (401) : déconnexion + retour Login.
@@ -125,6 +134,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Beaucoup de téléphones (Tecno, Infinix, itel, Xiaomi…) arrêtent les applis en
+     * arrière-plan pour économiser la batterie, service de premier plan compris : le
+     * secouriste ne recevrait plus les alertes. On le guide une fois vers les réglages.
+     */
+    private fun proposerExclusionBatterie() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val pm = getSystemService(PowerManager::class.java) ?: return
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        val reglages = getSharedPreferences(PREFS_REGLAGES, MODE_PRIVATE)
+        if (reglages.getBoolean(CLE_BATTERIE_PROPOSEE, false)) return
+        reglages.edit().putBoolean(CLE_BATTERIE_PROPOSEE, true).apply()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.batterie_titre)
+            .setMessage(R.string.batterie_message)
+            .setNegativeButton(R.string.plus_tard, null)
+            .setPositiveButton(R.string.ouvrir_reglages) { _, _ ->
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (e: ActivityNotFoundException) {
+                    startActivity(Intent(Settings.ACTION_SETTINGS))
+                }
+            }
+            .show()
+    }
+
     /** Demande POST_NOTIFICATIONS (Android 13+) pour afficher les alertes assignées. */
     private fun demanderPermissionNotifications() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
@@ -167,5 +203,9 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** true quand MainActivity est ouverte juste après une connexion réussie. */
         const val EXTRA_DEPUIS_LOGIN = "depuis_login"
+
+        // Réglages non sensibles, conservés d'un compte à l'autre (pas dans TokenManager).
+        private const val PREFS_REGLAGES = "reglages"
+        private const val CLE_BATTERIE_PROPOSEE = "batterie_proposee"
     }
 }

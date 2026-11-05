@@ -48,6 +48,9 @@ object MqttManager {
     // réessaie nous-mêmes, avec un délai qui double jusqu'à 1 min.
     private val relance = Handler(Looper.getMainLooper())
     private var delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+    private var optionsCourantes: MqttConnectOptions? = null
+    // Une première connexion a réussi : Paho gère alors lui-même les reconnexions.
+    private var dejaConnecte = false
 
     private val _connecte = MutableLiveData(false)
     val connecte: LiveData<Boolean> = _connecte
@@ -80,6 +83,7 @@ object MqttManager {
 
         nouveau.setCallback(object : MqttCallbackExtended {
             override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                dejaConnecte = true
                 _connecte.postValue(true)
                 sAbonner(uid)
             }
@@ -129,8 +133,32 @@ object MqttManager {
         }
 
         client = nouveau
+        optionsCourantes = options
+        dejaConnecte = false
         delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
         tenterConnexion(nouveau, options)
+    }
+
+    /**
+     * Le réseau vient de revenir : reconnexion IMMÉDIATE, au lieu d'attendre le
+     * prochain essai programmé (jusqu'à 1 min ici, 2 min dans Paho). Une proposition
+     * d'alerte n'attend que 45 s : chaque seconde compte.
+     */
+    fun reseauRetabli() {
+        val c = client ?: return
+        val options = optionsCourantes ?: return
+        if (c.isConnected) return
+        relance.removeCallbacksAndMessages(null)
+        delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
+        if (dejaConnecte) {
+            try {
+                c.reconnect()
+            } catch (e: MqttException) {
+                // Reconnexion déjà en cours côté Paho : rien à faire.
+            }
+        } else {
+            tenterConnexion(c, options)
+        }
     }
 
     private fun tenterConnexion(c: MqttAsyncClient, options: MqttConnectOptions) {
@@ -175,6 +203,7 @@ object MqttManager {
         relance.removeCallbacksAndMessages(null)
         val actuel = client ?: return
         client = null
+        optionsCourantes = null
         try {
             if (actuel.isConnected) actuel.disconnect()
             actuel.close()

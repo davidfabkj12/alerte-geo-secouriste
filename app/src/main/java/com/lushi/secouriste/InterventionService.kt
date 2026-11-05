@@ -10,6 +10,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -55,6 +57,13 @@ class InterventionService : Service() {
     private var modeIntervention: Boolean? = null
     private var auPremierPlan = false
 
+    // Retour du réseau → reconnexion MQTT immédiate (le service vit même app fermée).
+    private val surveillanceReseau = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            android.os.Handler(Looper.getMainLooper()).post { MqttManager.reseauRetabli() }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         fused = LocationServices.getFusedLocationProviderClient(this)
@@ -63,7 +72,15 @@ class InterventionService : Service() {
             ApiClient.retrofit.create(ApiService::class.java), tokenManager
         )
         auPremierPlan = demarrerForeground()
-        if (!auPremierPlan) stopSelf()
+        if (!auPremierPlan) {
+            stopSelf()
+            return
+        }
+        try {
+            getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(surveillanceReseau)
+        } catch (e: Exception) {
+            Log.w(TAG, "Surveillance du réseau impossible", e)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -161,6 +178,11 @@ class InterventionService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (auPremierPlan) {
+            try {
+                getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(surveillanceReseau)
+            } catch (_: Exception) { /* jamais enregistré */ }
+        }
         locationCallback?.let { fused.removeLocationUpdates(it) }
         locationCallback = null
         scope.cancel()
