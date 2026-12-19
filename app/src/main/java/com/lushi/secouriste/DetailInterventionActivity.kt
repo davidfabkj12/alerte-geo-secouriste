@@ -28,6 +28,7 @@ import com.lushi.secouriste.databinding.ActivityDetailInterventionBinding
 import com.lushi.secouriste.databinding.SheetRapportBinding
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.appeler
+import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -128,6 +129,10 @@ class DetailInterventionActivity : AppCompatActivity() {
         val nom = listOfNotNull(a.citoyen_prenom, a.citoyen_nom).joinToString(" ").ifBlank { "Citoyen" }
         binding.tvCitoyen.text = nom
         binding.tvTelephone.text = a.citoyen_telephone ?: "-"
+        val avertissement = avertissementPosition(a.precision_m, a.position_at, R.string.position_conseil_detail)
+        binding.tvAvertissementPosition.visibility = if (avertissement != null) View.VISIBLE else View.GONE
+        binding.tvAvertissementPosition.text = avertissement
+
         if (!a.description.isNullOrBlank()) {
             binding.tvDescription.visibility = View.VISIBLE
             binding.tvDescription.text = a.description

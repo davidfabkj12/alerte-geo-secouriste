@@ -24,6 +24,7 @@ import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
 import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.StatutUi
+import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
@@ -132,6 +133,11 @@ class InterventionsFragment : Fragment() {
         else -> "\nDéjà proposée à $refus autres secouristes avant vous"
     }
 
+    /** Position approximative ou ancienne : ligne ajoutée à la proposition. */
+    private fun avertissement(precisionM: Double?, positionAt: String?): String =
+        requireContext().avertissementPosition(precisionM, positionAt, R.string.position_conseil_proposition)
+            ?.let { "\n$it" } ?: ""
+
     override fun onResume() {
         super.onResume()
         charger() // rafraîchit au retour du détail / changement d'onglet
@@ -158,7 +164,8 @@ class InterventionsFragment : Fragment() {
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
                     val dist = notif.distance_m?.let { " à $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(notif.refus_precedents)}"
+                    binding.tvNouvelleDetail.text =
+                        "$type$dist${libelleRefus(notif.refus_precedents)}${avertissement(notif.precision_m, notif.position_at)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
                     charger()
                 }
@@ -232,7 +239,8 @@ class InterventionsFragment : Fragment() {
                     nouvelleAlerteId = proposition.alerte_id
                     val type = StatutUi.libelleType(proposition.type_incident)
                     val dist = proposition.distance_metres?.let { " à $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}"
+                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}" +
+                        avertissement(proposition.precision_m, proposition.position_at)
                     binding.cardNouvelle.visibility = View.VISIBLE
                 }
             }
