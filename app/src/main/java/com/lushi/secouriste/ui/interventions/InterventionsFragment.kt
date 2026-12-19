@@ -89,8 +89,9 @@ class InterventionsFragment : Fragment() {
     private fun accepter(alerteId: String) {
         lifecycleScope.launch {
             when (val r = repository.repondre(alerteId, "accepter")) {
-                is AuthResult.Success -> majStatutParId(alerteId, "en_cours") {
-                    masquerCarteNouvelle()
+                is AuthResult.Success -> {
+                    if (nouvelleAlerteId == alerteId) masquerCarteNouvelle()
+                    majStatutParId(alerteId, "en_cours")
                 }
                 is AuthResult.Error -> {
                     _binding ?: return@launch
@@ -137,7 +138,11 @@ class InterventionsFragment : Fragment() {
     }
 
     private fun setupObservers() {
+        var deconnecte = false
         MqttManager.connecte.observe(viewLifecycleOwner) { connecte ->
+            // Après une coupure, relire les affectations sans renvoyer de décision.
+            if (connecte && deconnecte) charger()
+            deconnecte = !connecte
             val couleur = if (connecte) R.color.mqtt_connected else R.color.mqtt_disconnected
             binding.mqttIndicator.setBackgroundColor(ContextCompat.getColor(requireContext(), couleur))
             binding.tvMqtt.text =
@@ -236,23 +241,24 @@ class InterventionsFragment : Fragment() {
     }
 
     private fun majStatut(intervention: Intervention, statut: String) {
-        val (titre, message, bouton) = StatutUi.confirmation(statut)
+        val (titre, message, bouton) = StatutUi.confirmation(statut, attribuee = true)
         requireContext().confirmerAction(titre, message, bouton) {
-            majStatutParId(intervention.id, statut) { charger() }
+            majStatutParId(intervention.id, statut)
         }
     }
 
-    private fun majStatutParId(id: String, statut: String, onSucces: () -> Unit) {
+    private fun majStatutParId(id: String, statut: String) {
         lifecycleScope.launch {
             when (val r = repository.majStatut(id, statut)) {
                 is AuthResult.Success -> {
                     _binding ?: return@launch
-                    onSucces(); charger()
+                    charger()
                 }
                 is AuthResult.Error -> {
                     // Fragment détaché pendant l'appel : requireContext() planterait.
                     _binding ?: return@launch
                     Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                    if (statut == "en_cours") charger()
                 }
             }
         }

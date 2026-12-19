@@ -91,9 +91,6 @@ class DetailInterventionActivity : AppCompatActivity() {
         binding.btnRetour.setOnClickListener { finish() }
         binding.btnAppeler.setOnClickListener { appeler(telephone) }
         binding.btnCloturer.setOnClickListener { ouvrirFeuilleRapport() }
-        // btnAnnuler est reconfiguré dynamiquement dans afficherActions() : « Décliner »
-        // tant que l'alerte n'est pas acceptée (en_attente), « Annuler » une fois prise en charge.
-
         charger()
     }
 
@@ -123,7 +120,7 @@ class DetailInterventionActivity : AppCompatActivity() {
             ColorStateList.valueOf(ContextCompat.getColor(this, StatutUi.couleurTypeFond(a.type_incident)))
 
         // Pastille de statut arrondie
-        binding.tvStatut.text = StatutUi.libelleStatut(a.statut)
+        binding.tvStatut.text = StatutUi.libelleStatut(a.statut, a.attribuee)
         binding.tvStatut.backgroundTintList =
             ColorStateList.valueOf(ContextCompat.getColor(this, StatutUi.couleurStatutFond(a.statut)))
         binding.tvStatut.setTextColor(ContextCompat.getColor(this, StatutUi.couleurStatut(a.statut)))
@@ -150,6 +147,8 @@ class DetailInterventionActivity : AppCompatActivity() {
             afficherActions(a)
             ajouterPositionSecouriste(pointCitoyen)
         }
+        binding.chargement.visibility = View.GONE
+        binding.panneauIntervention.visibility = View.VISIBLE
         binding.mapView.invalidate()
     }
 
@@ -158,32 +157,25 @@ class DetailInterventionActivity : AppCompatActivity() {
     private fun afficherActions(a: Intervention) {
         binding.cardRapport.visibility = View.GONE
 
-        val enAttente = a.statut == "en_attente"
-        val principal: Pair<String, String>? = when (a.statut) {
-            "en_attente" -> "en_cours" to getString(R.string.prendre_en_charge)
-            "en_cours"   -> "en_route" to getString(R.string.en_route)
-            "en_route"   -> "sur_place" to getString(R.string.sur_place)
-            else         -> null
-        }
+        val proposition = a.statut == "en_attente" && !a.attribuee
+        val principal = StatutUi.prochainStatut(a.statut, a.attribuee)
         if (principal != null) {
             binding.btnPrincipal.visibility = View.VISIBLE
             binding.btnPrincipal.text = principal.second
             binding.btnPrincipal.setOnClickListener {
-                val (titre, message, bouton) = StatutUi.confirmation(principal.first)
+                val (titre, message, bouton) = StatutUi.confirmation(principal.first, a.attribuee)
                 confirmerAction(titre, message, bouton) {
-                    if (enAttente) accepter(principal.first) else changerStatut(principal.first, termine = false)
+                    if (proposition) accepter(a) else changerStatut(principal.first, termine = false)
                 }
             }
         } else {
             binding.btnPrincipal.visibility = View.GONE
         }
 
-        // Avant acceptation (en_attente) : ni rapport ni « annuler » l'intervention,
-        // seulement décliner la proposition. Une fois prise en charge : clôturer/annuler.
-        val active = a.statut != "cloture" && a.statut != "annulee" && !enAttente
+        val active = StatutUi.enIntervention(a.statut)
         binding.btnCloturer.visibility = if (active) View.VISIBLE else View.GONE
-        binding.btnAnnuler.visibility = if (active || enAttente) View.VISIBLE else View.GONE
-        if (enAttente) {
+        binding.btnAnnuler.visibility = if (active || proposition) View.VISIBLE else View.GONE
+        if (proposition) {
             binding.btnAnnuler.text = getString(R.string.decliner)
             binding.btnAnnuler.setOnClickListener {
                 confirmerAction(
@@ -202,11 +194,15 @@ class DetailInterventionActivity : AppCompatActivity() {
     }
 
     /** Accepte la proposition (audit), puis démarre l'intervention au statut donné. */
-    private fun accepter(statutSuivant: String) {
-        val id = alerteId ?: return
+    private fun accepter(alerte: Intervention) {
         lifecycleScope.launch {
-            when (val r = repository.repondre(id, "accepter")) {
-                is AuthResult.Success -> changerStatut(statutSuivant, termine = false)
+            when (val r = repository.repondre(alerte.id, "accepter")) {
+                is AuthResult.Success -> {
+                    // Si le réseau coupe ici, le prochain essai ne fera que démarrer.
+                    binding.tvStatut.text = StatutUi.libelleStatut(alerte.statut, attribuee = true)
+                    afficherActions(alerte.copy(attribuee = true))
+                    changerStatut("en_cours", termine = false)
+                }
                 is AuthResult.Error -> Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
             }
         }

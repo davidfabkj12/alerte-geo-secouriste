@@ -31,7 +31,8 @@ data class Intervention(
     // Rapport d'intervention (présents dans le détail et l'historique).
     val rapport_texte: String?,
     val rapport_at: String?,
-    val a_rapport_fichier: Boolean?
+    val a_rapport_fichier: Boolean?,
+    val attribuee: Boolean = false
 )
 
 // --- Profil du secouriste connecté (GET /secouristes/moi) ---

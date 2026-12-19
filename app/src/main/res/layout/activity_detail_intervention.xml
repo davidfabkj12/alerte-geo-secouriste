@@ -19,9 +19,9 @@
 
         <ImageView
             android:id="@+id/btn_retour"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="8dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
             android:src="@drawable/arrow_back"
             app:tint="@color/white"
             android:background="?attr/selectableItemBackgroundBorderless"
@@ -49,6 +49,14 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <ProgressBar
+        android:id="@+id/chargement"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_margin="16dp"
+        android:contentDescription="@string/chargement_intervention" />
+
     <!-- Carte -->
     <org.osmdroid.views.MapView
         android:id="@+id/map_view"
@@ -58,6 +66,8 @@
 
     <!-- Infos + actions -->
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/panneau_intervention"
+        android:visibility="gone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface"
@@ -172,7 +182,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_itineraire"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:text="@string/itineraire"
                     android:textSize="13sp"
                     app:icon="@drawable/map_pin"
@@ -247,7 +258,8 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_principal"
                 android:layout_width="match_parent"
-                android:layout_height="50dp"
+                android:layout_height="wrap_content"
+                android:minHeight="50dp"
                 android:layout_marginTop="16dp"
                 android:textSize="15sp"
                 android:textStyle="bold"
@@ -259,7 +271,8 @@
                 android:id="@+id/btn_appeler"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:layout_marginTop="10dp"
                 android:text="@string/appel_citoyen"
                 app:icon="@drawable/phone"
