@@ -22,12 +22,13 @@ import com.lushi.secouriste.data.model.NotificationSecouriste
  */
 object NotificationHelper {
 
-    private const val CANAL_ALERTES = "secouriste_alertes"
+    const val CANAL_ALERTES = "secouriste_alertes"
 
     private fun creerCanal(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (manager.getNotificationChannel(CANAL_ALERTES) != null) return
+        // Recréer un canal existant ne met à jour que son nom et sa description : les
+        // réglages choisis par l'utilisateur (son, importance, blocage) sont conservés.
         val canal = NotificationChannel(
             CANAL_ALERTES,
             context.getString(R.string.canal_alertes_nom),
