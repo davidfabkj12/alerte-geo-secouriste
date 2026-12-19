@@ -20,6 +20,8 @@
     <!-- Statuts d'alerte (couleur forte + fond clair pour les pastilles) -->
     <color name="status_waiting">#F39C12</color>
     <color name="status_waiting_bg">#FEF9E7</color>
+    <!-- Texte d'avertissement lisible sur status_waiting_bg (contraste supérieur à 7:1) -->
+    <color name="avertissement_texte">#6E4A00</color>
     <color name="status_active">#E74C3C</color>
     <color name="status_active_bg">#FDEDEC</color>
     <color name="status_enroute">#2980B9</color>
