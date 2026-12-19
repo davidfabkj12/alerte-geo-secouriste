@@ -39,6 +39,7 @@ object MqttManager {
 
     private var client: MqttAsyncClient? = null
     private var userId: String? = null
+    private var identifiantsCourants: MqttIdentifiants? = null
 
     /** Contexte applicatif, pour poster les notifications systeme (alertes assignees). */
     private var appContext: Context? = null
@@ -47,6 +48,7 @@ object MqttManager {
     // broker est injoignable au démarrage du service (réseau absent, coupure), on
     // réessaie nous-mêmes, avec un délai qui double jusqu'à 1 min.
     private val relance = Handler(Looper.getMainLooper())
+    private val fermetures = Handler(Looper.getMainLooper())
     private var delaiRelanceMs = DELAI_RELANCE_INITIAL_MS
     private var optionsCourantes: MqttConnectOptions? = null
     // Une première connexion a réussi : Paho gère alors lui-même les reconnexions.
@@ -66,9 +68,12 @@ object MqttManager {
      */
     fun connecter(context: Context, uid: String, identifiants: MqttIdentifiants?) {
         appContext = context.applicationContext
-        if (client?.isConnected == true && userId == uid) return
+        // Client du même compte, connecté OU en cours de (re)connexion : on le garde.
+        // Le remplacer en pleine connexion laissait l'ancien vivant (voir deconnecter).
+        if (clientAConserver(client != null, userId, identifiantsCourants, uid, identifiants)) return
         deconnecter()
         userId = uid
+        identifiantsCourants = identifiants
 
         // clientId STABLE (sans horodatage) : indispensable pour que le broker
         // reprenne la session persistante et délivre les messages QoS 1 mis en
@@ -83,11 +88,16 @@ object MqttManager {
 
         nouveau.setCallback(object : MqttCallbackExtended {
             override fun connectComplete(reconnect: Boolean, serverURI: String?) {
+                // Client remplacé entre-temps : il ne doit pas disputer la session
+                // (même clientId) au client courant.
+                // Fermé hors du fil des callbacks de Paho, où il ne peut pas s'arrêter lui-même.
+                if (client !== nouveau) { fermetures.post { fermer(nouveau) }; return }
                 dejaConnecte = true
                 _connecte.postValue(true)
                 sAbonner(uid)
             }
             override fun connectionLost(cause: Throwable?) {
+                if (client !== nouveau) return
                 Log.w(TAG, "Connexion MQTT perdue", cause); _connecte.postValue(false)
             }
             override fun messageArrived(topic: String?, message: MqttMessage?) {
@@ -204,13 +214,38 @@ object MqttManager {
         val actuel = client ?: return
         client = null
         optionsCourantes = null
+        fermer(actuel)
+        userId = null
+        identifiantsCourants = null
+        _connecte.postValue(false)
+    }
+
+    /**
+     * Arrête [c] quel que soit son état. close() sans forçage échoue pendant une
+     * connexion (32110) : le client restait alors actif, se reconnectait tout seul et
+     * s'éjectait en boucle avec son remplaçant, qui porte le même clientId.
+     */
+    private fun fermer(c: MqttAsyncClient) {
         try {
-            if (actuel.isConnected) actuel.disconnect()
-            actuel.close()
+            // Sans attente ni paquet DISCONNECT (aucun message « testament » n'est
+            // configuré) : le broker voit la connexion se fermer, la session reste conservée.
+            c.disconnectForcibly(0, 0, false)
+        } catch (_: MqttException) {
+            // Déjà déconnecté.
+        }
+        try {
+            c.close(true)
         } catch (e: MqttException) {
             Log.w(TAG, "Fermeture MQTT non propre", e)
         }
-        userId = null
-        _connecte.postValue(false)
     }
+
+    /** Un client existe déjà pour ce compte et ces identifiants : inutile de le recréer. */
+    internal fun clientAConserver(
+        clientExiste: Boolean,
+        uidCourant: String?,
+        identifiantsCourants: MqttIdentifiants?,
+        uid: String,
+        identifiants: MqttIdentifiants?
+    ): Boolean = clientExiste && uidCourant == uid && identifiantsCourants == identifiants
 }
