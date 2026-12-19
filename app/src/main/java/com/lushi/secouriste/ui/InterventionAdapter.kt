@@ -2,6 +2,7 @@ package com.lushi.secouriste.ui
 
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -47,7 +48,7 @@ class InterventionAdapter(
             ColorStateList.valueOf(ContextCompat.getColor(ctx, StatutUi.couleurTypeFond(item.type_incident)))
 
         // Pastille de statut arrondie (fond clair + texte de la couleur forte)
-        b.tvStatut.text = StatutUi.libelleStatut(item.statut)
+        b.tvStatut.text = StatutUi.libelleStatut(item.statut, attribuee = true)
         b.tvStatut.backgroundTintList =
             ColorStateList.valueOf(ContextCompat.getColor(ctx, StatutUi.couleurStatutFond(item.statut)))
         b.tvStatut.setTextColor(ContextCompat.getColor(ctx, StatutUi.couleurStatut(item.statut)))
@@ -56,23 +57,24 @@ class InterventionAdapter(
         b.tvCitoyen.text = "$nom  ·  ${item.citoyen_telephone ?: "-"}"
 
         if (!item.description.isNullOrBlank()) {
-            b.tvDescription.visibility = android.view.View.VISIBLE
+            b.tvDescription.visibility = View.VISIBLE
             b.tvDescription.text = item.description
         } else {
-            b.tvDescription.visibility = android.view.View.GONE
+            b.tvDescription.visibility = View.GONE
         }
 
         b.btnAppeler.setOnClickListener { onAppeler(item.citoyen_telephone) }
 
-        val prochain = StatutUi.prochainStatut(item.statut)
+        val prochain = StatutUi.prochainStatut(item.statut, attribuee = true)
         if (prochain != null) {
-            b.btnAvancer.visibility = android.view.View.VISIBLE
+            b.btnAvancer.visibility = View.VISIBLE
             b.btnAvancer.text = prochain.second
             b.btnAvancer.setOnClickListener { onStatut(item, prochain.first) }
         } else {
-            b.btnAvancer.visibility = android.view.View.GONE
+            b.btnAvancer.visibility = View.GONE
         }
 
+        b.btnCloturer.visibility = if (StatutUi.enIntervention(item.statut)) View.VISIBLE else View.GONE
         b.btnCloturer.setOnClickListener { onStatut(item, "cloture") }
         b.btnAnnuler.setOnClickListener { onStatut(item, "annulee") }
         b.root.setOnClickListener { onOuvrir(item) }

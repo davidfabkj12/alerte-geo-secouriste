@@ -31,7 +31,12 @@ data class Intervention(
     // Rapport d'intervention (présents dans le détail et l'historique).
     val rapport_texte: String?,
     val rapport_at: String?,
-    val a_rapport_fichier: Boolean?
+    val a_rapport_fichier: Boolean?,
+    // Précision (mètres) et heure de la position envoyée avec le SOS : nulles si
+    // l'application du citoyen ne les transmet pas.
+    val precision_m: Double? = null,
+    val position_at: String? = null,
+    val attribuee: Boolean = false
 )
 
 // --- Profil du secouriste connecté (GET /secouristes/moi) ---
@@ -74,7 +79,11 @@ data class Proposition(
     val description: String?,
     // Nombre de secouristes déjà sollicités avant (déclinés ou expirés) :
     // le secouriste sait que la proposition n'est pas neuve.
-    val refus_precedents: Int?
+    val refus_precedents: Int?,
+    // Précision (mètres) et heure de la position envoyée avec le SOS : nulles si
+    // l'application du citoyen ne les transmet pas.
+    val precision_m: Double? = null,
+    val position_at: String? = null
 )
 
 // --- Requêtes ---
@@ -109,5 +118,9 @@ data class NotificationSecouriste(
     val statut: String?,
     val timestamp: String?,
     // Nombre de secouristes déjà sollicités avant (déclinés ou expirés).
-    val refus_precedents: Int?
+    val refus_precedents: Int?,
+    // Précision (mètres) et heure de la position envoyée avec le SOS : nulles si
+    // l'application du citoyen ne les transmet pas.
+    val precision_m: Double? = null,
+    val position_at: String? = null
 )

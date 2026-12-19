@@ -14,8 +14,8 @@ object StatutUi {
         else       -> type
     }
 
-    fun libelleStatut(statut: String): String = when (statut) {
-        "en_attente" -> "En attente"
+    fun libelleStatut(statut: String, attribuee: Boolean = false): String = when (statut) {
+        "en_attente" -> if (attribuee) "Attribuée" else "En attente"
         "en_cours"   -> "Prise en charge"
         "en_route"   -> "En route"
         "sur_place"  -> "Sur place"
@@ -73,8 +73,9 @@ object StatutUi {
     }
 
     /** Textes de confirmation (titre, message, bouton) pour un changement de statut. */
-    fun confirmation(statut: String): Triple<String, String, String> = when (statut) {
-        "en_cours"  -> Triple("Prendre en charge", "Prendre en charge cette intervention ?", "Prendre en charge")
+    fun confirmation(statut: String, attribuee: Boolean = false): Triple<String, String, String> = when (statut) {
+        "en_cours"  -> if (attribuee) Triple("Intervention attribuée", "Démarrer cette intervention ?", "Démarrer")
+                       else Triple("Prendre en charge", "Prendre en charge cette intervention ?", "Prendre en charge")
         "en_route"  -> Triple("En route", "Vous declarer en route vers l'incident ?", "Confirmer")
         "sur_place" -> Triple("Sur place", "Vous declarer arrive sur place ?", "Confirmer")
         "cloture"   -> Triple("Cloturer", "Cloturer cette intervention ? Cette action est definitive.", "Cloturer")
@@ -82,9 +83,12 @@ object StatutUi {
         else        -> Triple("Confirmer", "Confirmer cette action ?", "Confirmer")
     }
 
+    fun enIntervention(statut: String): Boolean =
+        statut == "en_cours" || statut == "en_route" || statut == "sur_place"
+
     /** Statut suivant (valeur, libellé du bouton) pour faire avancer l'intervention, ou null. */
-    fun prochainStatut(statut: String): Pair<String, String>? = when (statut) {
-        "en_attente" -> "en_cours" to "Prendre en charge"
+    fun prochainStatut(statut: String, attribuee: Boolean): Pair<String, String>? = when (statut) {
+        "en_attente" -> "en_cours" to (if (attribuee) "Démarrer" else "Prendre en charge")
         "en_cours"   -> "en_route" to "En route"
         "en_route"   -> "sur_place" to "Sur place"
         else         -> null

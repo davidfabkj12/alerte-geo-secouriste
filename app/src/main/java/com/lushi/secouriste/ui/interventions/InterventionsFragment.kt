@@ -1,5 +1,6 @@
 package com.lushi.secouriste.ui.interventions
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -24,6 +25,11 @@ import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
 import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.StatutUi
+import com.lushi.secouriste.util.BlocageNotifications
+import com.lushi.secouriste.util.avertissementPosition
+import com.lushi.secouriste.util.blocageNotifications
+import com.lushi.secouriste.util.intentDetailsApplication
+import com.lushi.secouriste.util.intentReglagesNotifications
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
@@ -89,8 +95,9 @@ class InterventionsFragment : Fragment() {
     private fun accepter(alerteId: String) {
         lifecycleScope.launch {
             when (val r = repository.repondre(alerteId, "accepter")) {
-                is AuthResult.Success -> majStatutParId(alerteId, "en_cours") {
-                    masquerCarteNouvelle()
+                is AuthResult.Success -> {
+                    if (nouvelleAlerteId == alerteId) masquerCarteNouvelle()
+                    majStatutParId(alerteId, "en_cours")
                 }
                 is AuthResult.Error -> {
                     _binding ?: return@launch
@@ -131,13 +138,38 @@ class InterventionsFragment : Fragment() {
         else -> "\nDéjà proposée à $refus autres secouristes avant vous"
     }
 
+    /** Position approximative ou ancienne : ligne ajoutée à la proposition. */
+    private fun avertissement(precisionM: Double?, positionAt: String?): String =
+        requireContext().avertissementPosition(precisionM, positionAt, R.string.position_conseil_proposition)
+            ?.let { "\n$it" } ?: ""
+
     override fun onResume() {
         super.onResume()
         charger() // rafraîchit au retour du détail / changement d'onglet
+        majAvertissementNotifications() // aussi au retour des réglages ou de la demande de permission
+    }
+
+    /** Sans notifications, une alerte proposée en arrière-plan passerait inaperçue. */
+    private fun majAvertissementNotifications() {
+        val blocage = requireContext().blocageNotifications()
+        binding.cardNotifications.visibility =
+            if (blocage == BlocageNotifications.AUCUN) View.GONE else View.VISIBLE
+        binding.btnActiverNotifications.setOnClickListener {
+            val contexte = requireContext()
+            try {
+                startActivity(contexte.intentReglagesNotifications(blocage))
+            } catch (_: ActivityNotFoundException) {
+                startActivity(contexte.intentDetailsApplication())
+            }
+        }
     }
 
     private fun setupObservers() {
+        var deconnecte = false
         MqttManager.connecte.observe(viewLifecycleOwner) { connecte ->
+            // Après une coupure, relire les affectations sans renvoyer de décision.
+            if (connecte && deconnecte) charger()
+            deconnecte = !connecte
             val couleur = if (connecte) R.color.mqtt_connected else R.color.mqtt_disconnected
             binding.mqttIndicator.setBackgroundColor(ContextCompat.getColor(requireContext(), couleur))
             binding.tvMqtt.text =
@@ -152,8 +184,9 @@ class InterventionsFragment : Fragment() {
                     // ci-dessous reconcilie via mes-propositions (source de vérité).
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
-                    val dist = notif.distance_m?.let { " a $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(notif.refus_precedents)}"
+                    val dist = notif.distance_m?.let { " à $it m" } ?: ""
+                    binding.tvNouvelleDetail.text =
+                        "$type$dist${libelleRefus(notif.refus_precedents)}${avertissement(notif.precision_m, notif.position_at)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
                     charger()
                 }
@@ -226,8 +259,9 @@ class InterventionsFragment : Fragment() {
                 } else {
                     nouvelleAlerteId = proposition.alerte_id
                     val type = StatutUi.libelleType(proposition.type_incident)
-                    val dist = proposition.distance_metres?.let { " a $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}"
+                    val dist = proposition.distance_metres?.let { " à $it m" } ?: ""
+                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}" +
+                        avertissement(proposition.precision_m, proposition.position_at)
                     binding.cardNouvelle.visibility = View.VISIBLE
                 }
             }
@@ -236,23 +270,24 @@ class InterventionsFragment : Fragment() {
     }
 
     private fun majStatut(intervention: Intervention, statut: String) {
-        val (titre, message, bouton) = StatutUi.confirmation(statut)
+        val (titre, message, bouton) = StatutUi.confirmation(statut, attribuee = true)
         requireContext().confirmerAction(titre, message, bouton) {
-            majStatutParId(intervention.id, statut) { charger() }
+            majStatutParId(intervention.id, statut)
         }
     }
 
-    private fun majStatutParId(id: String, statut: String, onSucces: () -> Unit) {
+    private fun majStatutParId(id: String, statut: String) {
         lifecycleScope.launch {
             when (val r = repository.majStatut(id, statut)) {
                 is AuthResult.Success -> {
                     _binding ?: return@launch
-                    onSucces(); charger()
+                    charger()
                 }
                 is AuthResult.Error -> {
                     // Fragment détaché pendant l'appel : requireContext() planterait.
                     _binding ?: return@launch
                     Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                    if (statut == "en_cours") charger()
                 }
             }
         }

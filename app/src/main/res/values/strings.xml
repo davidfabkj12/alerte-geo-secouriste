@@ -13,7 +13,7 @@
     <string name="disponible">Disponible pour intervention</string>
     <string name="disponible_aide">Vous recevez les alertes proches en temps reel.</string>
     <string name="aucune_intervention">Aucune intervention en cours</string>
-    <string name="aucune_intervention_aide">Les nouvelles alertes qui vous sont assignees apparaitront ici.</string>
+    <string name="aucune_intervention_aide">Les interventions acceptées apparaîtront ici.</string>
     <string name="retour">Retour</string>
     <string name="detail_titre">Intervention</string>
     <string name="appel_citoyen">Appeler le citoyen</string>
@@ -29,14 +29,18 @@
     <string name="decliner">Décliner</string>
 
     <!-- Notification systeme : alerte assignee -->
-    <string name="canal_alertes_nom">Alertes assignees</string>
-    <string name="canal_alertes_desc">Quand le systeme vous assigne une alerte</string>
-    <string name="notif_alerte_titre">Nouvelle alerte assignee</string>
+    <string name="canal_alertes_nom">Alertes à proximité</string>
+    <string name="canal_alertes_desc">Quand une alerte proche vous est proposée</string>
+    <string name="notif_alerte_titre">Nouvelle alerte à proximité</string>
+    <!-- Notifications refusées ou coupées -->
+    <string name="notif_bloquees_titre">Notifications désactivées</string>
+    <string name="notif_bloquees_texte">Vous ne recevrez pas les alertes quand l\'application est en arrière-plan ou l\'écran éteint.</string>
+    <string name="notif_bloquees_action">Activer les notifications</string>
     <string name="notif_alerte_texte">%1$s. Touchez pour intervenir.</string>
 
     <!-- Service de premier plan (en service) -->
     <string name="canal_service_nom">Service en cours</string>
-    <string name="canal_service_desc">Indique que vous etes en service et joignable</string>
+    <string name="canal_service_desc">Indique que vous êtes en service et joignable</string>
     <string name="service_titre">Vous etes en service</string>
     <string name="service_texte">Vous recevez les alertes en temps reel et partagez votre position.</string>
 
@@ -74,4 +78,10 @@
     <string name="plus_tard">Plus tard</string>
     <string name="ouvrir_reglages">Ouvrir les réglages</string>
     <string name="localisation_requise">La localisation est nécessaire pour être en service : c\'est elle qui permet de vous proposer les alertes proches de vous.</string>
+    <string name="chargement_intervention">Chargement de l’intervention</string>
+    <!-- Position du SOS approximative ou ancienne -->
+    <string name="position_approximative">Position approximative (± %1$s)</string>
+    <string name="position_ancienne">Position d\'il y a %1$d min</string>
+    <string name="position_conseil_proposition">Appelez la victime après avoir accepté, pour la situer.</string>
+    <string name="position_conseil_detail">Appelez la victime pour la situer.</string>
 </resources>
