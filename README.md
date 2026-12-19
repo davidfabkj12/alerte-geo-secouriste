@@ -8,8 +8,8 @@ plus proche. Le secouriste l'accepte ou la décline (elle part alors vers un aut
 sur place en suivant l'itinéraire, puis clôture l'intervention avec un rapport.
 
 Le serveur et la présentation complète du projet (problème, mesures, limites) sont dans le
-dépôt [Memoire](https://github.com/davidfabkj12/Memoire). L'application des citoyens est
-dans [citoyenne](https://github.com/davidfabkj12/citoyenne).
+dépôt [alerte-geo-serveur](https://github.com/davidfabkj12/alerte-geo-serveur). L'application des citoyens est
+dans [alerte-geo-citoyen](https://github.com/davidfabkj12/alerte-geo-citoyen).
 
 ## Fonctionnalités
 
@@ -36,7 +36,7 @@ dans [citoyenne](https://github.com/davidfabkj12/citoyenne).
 
 ## Lancer l'application
 
-1. Démarrez le serveur (voir le dépôt [Memoire](https://github.com/davidfabkj12/Memoire)).
+1. Démarrez le serveur (voir le dépôt [alerte-geo-serveur](https://github.com/davidfabkj12/alerte-geo-serveur)).
 2. Dans `local.properties` (jamais versionné), indiquez où joindre le serveur :
 
    ```properties
@@ -69,11 +69,11 @@ Lance les tests unitaires et construit l'APK de debug. Avec
 C'est un **prototype**, né d'un mémoire de licence (Université Nouveaux Horizons,
 Lubumbashi, 2026). Il n'a **jamais été testé sur le réseau mobile congolais** ni dans une
 vraie urgence. Avant toute mise en service, lisez
-[l'audit de sécurité](https://github.com/davidfabkj12/citoyenne/blob/master/AUDIT.md). Pour
+[l'audit de sécurité](https://github.com/davidfabkj12/alerte-geo-citoyen/blob/master/AUDIT.md). Pour
 signaler une faille : [SECURITY.md](SECURITY.md).
 
 La présentation complète et la note sur la méthode de travail sont dans le
-[README du serveur](https://github.com/davidfabkj12/Memoire#readme).
+[README du serveur](https://github.com/davidfabkj12/alerte-geo-serveur#readme).
 
 ## Licence
 
