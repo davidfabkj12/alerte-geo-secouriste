@@ -13,7 +13,7 @@
     <string name="disponible">Disponible pour intervention</string>
     <string name="disponible_aide">Vous recevez les alertes proches en temps reel.</string>
     <string name="aucune_intervention">Aucune intervention en cours</string>
-    <string name="aucune_intervention_aide">Les nouvelles alertes qui vous sont assignees apparaitront ici.</string>
+    <string name="aucune_intervention_aide">Les interventions acceptées apparaîtront ici.</string>
     <string name="retour">Retour</string>
     <string name="detail_titre">Intervention</string>
     <string name="appel_citoyen">Appeler le citoyen</string>

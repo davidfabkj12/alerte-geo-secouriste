@@ -157,7 +157,7 @@ class InterventionsFragment : Fragment() {
                     // ci-dessous reconcilie via mes-propositions (source de vérité).
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
-                    val dist = notif.distance_m?.let { " a $it m" } ?: ""
+                    val dist = notif.distance_m?.let { " à $it m" } ?: ""
                     binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(notif.refus_precedents)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
                     charger()
@@ -231,7 +231,7 @@ class InterventionsFragment : Fragment() {
                 } else {
                     nouvelleAlerteId = proposition.alerte_id
                     val type = StatutUi.libelleType(proposition.type_incident)
-                    val dist = proposition.distance_metres?.let { " a $it m" } ?: ""
+                    val dist = proposition.distance_metres?.let { " à $it m" } ?: ""
                     binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}"
                     binding.cardNouvelle.visibility = View.VISIBLE
                 }

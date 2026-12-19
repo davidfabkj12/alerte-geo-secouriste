@@ -144,7 +144,8 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_decliner"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
                     android:text="@string/decliner"
@@ -156,8 +157,11 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_prendre_en_charge"
+                    android:singleLine="false"
+                    android:paddingHorizontal="8dp"
                     android:layout_width="0dp"
-                    android:layout_height="46dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
                     android:layout_weight="1"
                     android:text="@string/prendre_en_charge"
                     android:textSize="14sp"
