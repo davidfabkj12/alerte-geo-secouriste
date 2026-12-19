@@ -194,7 +194,8 @@ class InterventionService : Service() {
     private fun creerCanal() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val mgr = getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CANAL_SERVICE) != null) return
+        // Recréer un canal existant ne met à jour que son nom et sa description : les
+        // réglages choisis par l'utilisateur (son, importance, blocage) sont conservés.
         mgr.createNotificationChannel(
             NotificationChannel(
                 CANAL_SERVICE,

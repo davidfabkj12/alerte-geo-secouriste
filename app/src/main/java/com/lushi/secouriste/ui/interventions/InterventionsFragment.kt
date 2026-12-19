@@ -1,5 +1,6 @@
 package com.lushi.secouriste.ui.interventions
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -24,7 +25,11 @@ import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
 import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.StatutUi
+import com.lushi.secouriste.util.BlocageNotifications
 import com.lushi.secouriste.util.avertissementPosition
+import com.lushi.secouriste.util.blocageNotifications
+import com.lushi.secouriste.util.intentDetailsApplication
+import com.lushi.secouriste.util.intentReglagesNotifications
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
@@ -141,6 +146,22 @@ class InterventionsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         charger() // rafraîchit au retour du détail / changement d'onglet
+        majAvertissementNotifications() // aussi au retour des réglages ou de la demande de permission
+    }
+
+    /** Sans notifications, une alerte proposée en arrière-plan passerait inaperçue. */
+    private fun majAvertissementNotifications() {
+        val blocage = requireContext().blocageNotifications()
+        binding.cardNotifications.visibility =
+            if (blocage == BlocageNotifications.AUCUN) View.GONE else View.VISIBLE
+        binding.btnActiverNotifications.setOnClickListener {
+            val contexte = requireContext()
+            try {
+                startActivity(contexte.intentReglagesNotifications(blocage))
+            } catch (_: ActivityNotFoundException) {
+                startActivity(contexte.intentDetailsApplication())
+            }
+        }
     }
 
     private fun setupObservers() {

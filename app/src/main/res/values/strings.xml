@@ -29,14 +29,18 @@
     <string name="decliner">Décliner</string>
 
     <!-- Notification systeme : alerte assignee -->
-    <string name="canal_alertes_nom">Alertes assignees</string>
-    <string name="canal_alertes_desc">Quand le systeme vous assigne une alerte</string>
-    <string name="notif_alerte_titre">Nouvelle alerte assignee</string>
+    <string name="canal_alertes_nom">Alertes à proximité</string>
+    <string name="canal_alertes_desc">Quand une alerte proche vous est proposée</string>
+    <string name="notif_alerte_titre">Nouvelle alerte à proximité</string>
+    <!-- Notifications refusées ou coupées -->
+    <string name="notif_bloquees_titre">Notifications désactivées</string>
+    <string name="notif_bloquees_texte">Vous ne recevrez pas les alertes quand l\'application est en arrière-plan ou l\'écran éteint.</string>
+    <string name="notif_bloquees_action">Activer les notifications</string>
     <string name="notif_alerte_texte">%1$s. Touchez pour intervenir.</string>
 
     <!-- Service de premier plan (en service) -->
     <string name="canal_service_nom">Service en cours</string>
-    <string name="canal_service_desc">Indique que vous etes en service et joignable</string>
+    <string name="canal_service_desc">Indique que vous êtes en service et joignable</string>
     <string name="service_titre">Vous etes en service</string>
     <string name="service_texte">Vous recevez les alertes en temps reel et partagez votre position.</string>
 
