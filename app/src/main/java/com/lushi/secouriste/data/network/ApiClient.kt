@@ -39,9 +39,20 @@ object ApiClient {
         .writeTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    // Le serveur peut avoir enregistré la transition avant la perte de la réponse.
+    private val clientStatut = okHttpClient.newBuilder()
+        .retryOnConnectionFailure(false)
+        .build()
+
     val retrofit: Retrofit = Retrofit.Builder()
         .baseUrl(BASE_URL)
-        .client(okHttpClient)
+        .callFactory { request ->
+            val chemin = request.url.pathSegments
+            val transition = request.method == "PATCH" && chemin.size >= 3 &&
+                chemin[chemin.size - 3] == "alertes" && chemin.last() == "statut"
+            val client = if (transition) clientStatut else okHttpClient
+            client.newCall(request)
+        }
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 }
