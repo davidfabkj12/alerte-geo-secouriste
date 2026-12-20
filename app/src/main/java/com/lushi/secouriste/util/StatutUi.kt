@@ -76,10 +76,10 @@ object StatutUi {
     fun confirmation(statut: String, attribuee: Boolean = false): Triple<String, String, String> = when (statut) {
         "en_cours"  -> if (attribuee) Triple("Intervention attribuée", "Démarrer cette intervention ?", "Démarrer")
                        else Triple("Prendre en charge", "Prendre en charge cette intervention ?", "Prendre en charge")
-        "en_route"  -> Triple("En route", "Vous declarer en route vers l'incident ?", "Confirmer")
-        "sur_place" -> Triple("Sur place", "Vous declarer arrive sur place ?", "Confirmer")
-        "cloture"   -> Triple("Cloturer", "Cloturer cette intervention ? Cette action est definitive.", "Cloturer")
-        "annulee"   -> Triple("Annuler l'intervention", "Annuler cette intervention ? Cette action est definitive.", "Annuler l'intervention")
+        "en_route"  -> Triple("En route", "Vous déclarer en route vers l'incident ?", "Confirmer")
+        "sur_place" -> Triple("Sur place", "Vous déclarer arrivé sur place ?", "Confirmer")
+        "cloture"   -> Triple("Clôturer", "Clôturer cette intervention ? Cette action est définitive.", "Clôturer")
+        "annulee"   -> Triple("Annuler l'intervention", "Annuler cette intervention ? Cette action est définitive.", "Annuler l'intervention")
         else        -> Triple("Confirmer", "Confirmer cette action ?", "Confirmer")
     }
 

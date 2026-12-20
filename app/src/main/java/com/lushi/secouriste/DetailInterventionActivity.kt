@@ -251,8 +251,8 @@ class DetailInterventionActivity : AppCompatActivity() {
     }
 
     private fun distanceLisible(metres: Float): String =
-        if (metres < 1000) "a ${metres.toInt()} m du citoyen"
-        else String.format("a %.1f km du citoyen", metres / 1000f)
+        if (metres < 1000) "à ${metres.toInt()} m du citoyen"
+        else String.format("à %.1f km du citoyen", metres / 1000f)
 
     // ── Mode lecture seule (depuis l'historique) : rapport, pas d'actions ──────
 
@@ -290,7 +290,7 @@ class DetailInterventionActivity : AppCompatActivity() {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             if (intent.resolveActivity(packageManager) != null) startActivity(intent)
-            else Toast.makeText(this, "Aucun lecteur PDF installe.", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, "Aucun lecteur PDF installé.", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Ouverture du PDF impossible.", Toast.LENGTH_SHORT).show()
         }

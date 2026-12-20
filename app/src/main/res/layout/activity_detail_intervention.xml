@@ -92,7 +92,8 @@
                     android:layout_height="46dp"
                     android:background="@drawable/bg_icon_circle"
                     android:padding="11dp"
-                    android:contentDescription="@string/app_name" />
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no" />
 
                 <TextView
                     android:id="@+id/tv_type"

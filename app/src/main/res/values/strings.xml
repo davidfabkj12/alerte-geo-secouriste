@@ -11,13 +11,13 @@
     <!-- Accueil -->
     <string name="mes_interventions">Mes interventions</string>
     <string name="disponible">Disponible pour intervention</string>
-    <string name="disponible_aide">Vous recevez les alertes proches en temps reel.</string>
+    <string name="disponible_aide">Vous recevez les alertes proches en temps réel.</string>
     <string name="aucune_intervention">Aucune intervention en cours</string>
     <string name="aucune_intervention_aide">Les interventions acceptées apparaîtront ici.</string>
     <string name="retour">Retour</string>
     <string name="detail_titre">Intervention</string>
     <string name="appel_citoyen">Appeler le citoyen</string>
-    <string name="coordonnees">Coordonnees du citoyen</string>
+    <string name="coordonnees">Coordonnées du citoyen</string>
     <string name="deconnexion">Déconnexion</string>
     <string name="mqtt_connecte">Temps réel actif</string>
     <string name="mqtt_deconnecte">Hors ligne</string>
@@ -41,17 +41,17 @@
     <!-- Service de premier plan (en service) -->
     <string name="canal_service_nom">Service en cours</string>
     <string name="canal_service_desc">Indique que vous êtes en service et joignable</string>
-    <string name="service_titre">Vous etes en service</string>
-    <string name="service_texte">Vous recevez les alertes en temps reel et partagez votre position.</string>
+    <string name="service_titre">Vous êtes en service</string>
+    <string name="service_texte">Vous recevez les alertes en temps réel et partagez votre position.</string>
 
     <!-- Profil -->
     <string name="profil">Profil</string>
     <string name="role_secouriste">Secouriste</string>
     <string name="mon_organisation">Mon organisation</string>
-    <string name="coordonnees_titre">Coordonnees</string>
+    <string name="coordonnees_titre">Coordonnées</string>
     <string name="historique_titre">Historique des interventions</string>
-    <string name="aucun_historique">Aucune intervention passee.</string>
-    <string name="org_inconnue">Organisation non renseignee</string>
+    <string name="aucun_historique">Aucune intervention passée.</string>
+    <string name="org_inconnue">Organisation non renseignée</string>
     <string name="a_rapport">Rapport</string>
 
     <!-- Actions -->
@@ -60,18 +60,18 @@
     <string name="sur_place">Sur place</string>
     <string name="cloturer">Clôturer</string>
     <string name="annuler">Annuler</string>
-    <string name="itineraire">Itineraire</string>
-    <string name="maps_indisponible">Aucune application de navigation trouvee.</string>
+    <string name="itineraire">Itinéraire</string>
+    <string name="maps_indisponible">Aucune application de navigation trouvée.</string>
 
     <!-- Rapport d'intervention -->
     <string name="rapport_titre">Rapport d\'intervention</string>
-    <string name="rapport_hint">Compte-rendu (facultatif) : etat de la victime, actions menees, transport…</string>
+    <string name="rapport_hint">Compte-rendu (facultatif) : état de la victime, actions menées, transport…</string>
     <string name="joindre_pdf">Joindre un PDF</string>
     <string name="pdf_joint">PDF joint</string>
-    <string name="cloturer_intervention">Cloturer l\'intervention</string>
-    <string name="rapport_optionnel">Vous pouvez ajouter un rapport, ou cloturer directement.</string>
+    <string name="cloturer_intervention">Clôturer l\'intervention</string>
+    <string name="rapport_optionnel">Vous pouvez ajouter un rapport, ou clôturer directement.</string>
     <string name="voir_pdf">Voir le PDF</string>
-    <string name="rapport_envoye">Rapport enregistre</string>
+    <string name="rapport_envoye">Rapport enregistré</string>
     <string name="aucun_rapport">Aucun rapport pour cette intervention.</string>
     <string name="batterie_titre">Recevoir les alertes en permanence</string>
     <string name="batterie_message">Pour recevoir les alertes même écran éteint, autorisez l\'application à fonctionner sans restriction de batterie. Sur Tecno, Infinix, itel ou Xiaomi, activez aussi le « démarrage automatique » de l\'application dans les réglages.</string>
