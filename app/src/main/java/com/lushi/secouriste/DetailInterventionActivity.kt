@@ -29,6 +29,8 @@ import com.lushi.secouriste.databinding.SheetRapportBinding
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.avertissementPosition
+import com.lushi.secouriste.util.suivrePosition
+import kotlinx.coroutines.Job
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -42,6 +44,7 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 
 class DetailInterventionActivity : AppCompatActivity() {
+    private var suiviAge: Job? = null
 
     private lateinit var binding: ActivityDetailInterventionBinding
     private lateinit var repository: SecouristeRepository
@@ -129,9 +132,12 @@ class DetailInterventionActivity : AppCompatActivity() {
         val nom = listOfNotNull(a.citoyen_prenom, a.citoyen_nom).joinToString(" ").ifBlank { "Citoyen" }
         binding.tvCitoyen.text = nom
         binding.tvTelephone.text = a.citoyen_telephone ?: "-"
-        val avertissement = avertissementPosition(a.precision_m, a.position_at, R.string.position_conseil_detail)
-        binding.tvAvertissementPosition.visibility = if (avertissement != null) View.VISIBLE else View.GONE
-        binding.tvAvertissementPosition.text = avertissement
+        suiviAge?.cancel()
+        suiviAge = suivrePosition(a.precision_m, a.position_at) { qualite ->
+            val texte = avertissementPosition(qualite, R.string.position_conseil_detail)
+            binding.tvAvertissementPosition.visibility = if (texte != null) View.VISIBLE else View.GONE
+            binding.tvAvertissementPosition.text = texte
+        }
 
         if (!a.description.isNullOrBlank()) {
             binding.tvDescription.visibility = View.VISIBLE

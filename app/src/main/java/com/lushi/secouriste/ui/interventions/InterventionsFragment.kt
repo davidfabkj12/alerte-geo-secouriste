@@ -27,6 +27,8 @@ import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.BlocageNotifications
 import com.lushi.secouriste.util.avertissementPosition
+import com.lushi.secouriste.util.suivrePosition
+import kotlinx.coroutines.Job
 import com.lushi.secouriste.util.blocageNotifications
 import com.lushi.secouriste.util.intentDetailsApplication
 import com.lushi.secouriste.util.intentReglagesNotifications
@@ -124,6 +126,7 @@ class InterventionsFragment : Fragment() {
 
     private fun masquerCarteNouvelle() {
         _binding ?: return
+        suiviAge?.cancel()
         binding.cardNouvelle.visibility = View.GONE
         nouvelleAlerteId = null
     }
@@ -138,10 +141,16 @@ class InterventionsFragment : Fragment() {
         else -> "\nDéjà proposée à $refus autres secouristes avant vous"
     }
 
-    /** Position approximative ou ancienne : ligne ajoutée à la proposition. */
-    private fun avertissement(precisionM: Double?, positionAt: String?): String =
-        requireContext().avertissementPosition(precisionM, positionAt, R.string.position_conseil_proposition)
-            ?.let { "\n$it" } ?: ""
+    private var suiviAge: Job? = null
+
+    private fun afficherProposition(resume: String, precisionM: Double?, positionAt: String?) {
+        suiviAge?.cancel()
+        suiviAge = viewLifecycleOwner.suivrePosition(precisionM, positionAt) { qualite ->
+            val conseil = requireContext().avertissementPosition(qualite, R.string.position_conseil_proposition)
+            binding.tvNouvelleDetail.text = if (conseil == null) resume else "$resume\n$conseil"
+        }
+        binding.cardNouvelle.visibility = View.VISIBLE
+    }
 
     override fun onResume() {
         super.onResume()
@@ -185,9 +194,10 @@ class InterventionsFragment : Fragment() {
                     nouvelleAlerteId = notif.alerte_id
                     val type = StatutUi.libelleType(notif.type_incident ?: "autre")
                     val dist = notif.distance_m?.let { " à $it m" } ?: ""
-                    binding.tvNouvelleDetail.text =
-                        "$type$dist${libelleRefus(notif.refus_precedents)}${avertissement(notif.precision_m, notif.position_at)}"
-                    binding.cardNouvelle.visibility = View.VISIBLE
+                    afficherProposition(
+                        "$type$dist${libelleRefus(notif.refus_precedents)}",
+                        notif.precision_m, notif.position_at
+                    )
                     charger()
                 }
                 notif.type == "proposition_expiree" -> {
@@ -254,15 +264,15 @@ class InterventionsFragment : Fragment() {
                 _binding ?: return
                 val proposition = r.data.firstOrNull()
                 if (proposition == null) {
-                    binding.cardNouvelle.visibility = View.GONE
-                    nouvelleAlerteId = null
+                    masquerCarteNouvelle()
                 } else {
                     nouvelleAlerteId = proposition.alerte_id
                     val type = StatutUi.libelleType(proposition.type_incident)
                     val dist = proposition.distance_metres?.let { " à $it m" } ?: ""
-                    binding.tvNouvelleDetail.text = "$type$dist${libelleRefus(proposition.refus_precedents)}" +
-                        avertissement(proposition.precision_m, proposition.position_at)
-                    binding.cardNouvelle.visibility = View.VISIBLE
+                    afficherProposition(
+                        "$type$dist${libelleRefus(proposition.refus_precedents)}",
+                        proposition.precision_m, proposition.position_at
+                    )
                 }
             }
             is AuthResult.Error -> { /* silencieux : ne bloque pas l'affichage des interventions actives */ }

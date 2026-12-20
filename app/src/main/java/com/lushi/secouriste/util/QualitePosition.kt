@@ -1,6 +1,6 @@
 package com.lushi.secouriste.util
 
-import java.text.ParseException
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
@@ -12,10 +12,15 @@ import java.util.TimeZone
  *
  * [precisionM] est renseigné si la position est plus imprécise que
  * [SEUIL_PRECISION_M] ; [ageMinutes] si elle date de plus de [SEUIL_AGE_MS].
- * Les deux restent nuls quand l'information manque (application plus ancienne).
+ * Une heure absente, illisible ou future ne prouve jamais que la position est récente.
  */
-data class QualitePosition(val precisionM: Int?, val ageMinutes: Long?) {
-    val douteuse: Boolean get() = precisionM != null || ageMinutes != null
+data class QualitePosition(
+    val precisionM: Int?,
+    val ageMinutes: Long?,
+    val ageInconnu: Boolean,
+    val prochainCalculMs: Long?
+) {
+    val douteuse: Boolean get() = precisionM != null || ageMinutes != null || ageInconnu
 
     companion object {
         const val SEUIL_PRECISION_M = 100.0
@@ -23,9 +28,18 @@ data class QualitePosition(val precisionM: Int?, val ageMinutes: Long?) {
 
         fun evaluer(precisionM: Double?, positionAt: String?, maintenantMs: Long): QualitePosition {
             val imprecise = precisionM?.takeIf { it > SEUIL_PRECISION_M }?.let { Math.round(it).toInt() }
-            val ageMs = positionAt?.let { instantMs(it) }?.let { maintenantMs - it }
-            val ancienne = ageMs?.takeIf { it > SEUIL_AGE_MS }?.let { it / 60_000 }
-            return QualitePosition(imprecise, ancienne)
+            val heure = positionAt?.let { instantMs(it) }
+            if (heure == null || heure <= 0 || heure > maintenantMs) {
+                return QualitePosition(imprecise, null, ageInconnu = true, prochainCalculMs = null)
+            }
+            val ageMs = maintenantMs - heure
+            val ancienne = ageMs > SEUIL_AGE_MS
+            return QualitePosition(
+                precisionM = imprecise,
+                ageMinutes = if (ancienne) ageMs / 60_000 else null,
+                ageInconnu = false,
+                prochainCalculMs = if (ancienne) 60_000 - ageMs % 60_000 else SEUIL_AGE_MS - ageMs + 1
+            )
         }
 
         /** Heure ISO 8601 du serveur (« 2026-12-19T18:52:00.000Z »), ou null si illisible. */
@@ -35,11 +49,9 @@ data class QualitePosition(val precisionM: Int?, val ageMinutes: Long?) {
                     timeZone = TimeZone.getTimeZone("UTC")
                     isLenient = false
                 }
-                try {
-                    return format.parse(iso)?.time
-                } catch (_: ParseException) {
-                    // motif suivant
-                }
+                val curseur = ParsePosition(0)
+                val date = format.parse(iso, curseur)
+                if (date != null && curseur.index == iso.length) return date.time
             }
             return null
         }

@@ -17,8 +17,13 @@ class QualitePositionTest {
     }
 
     @Test
-    fun `informations absentes (application ancienne) sans avertissement`() {
-        assertFalse(QualitePosition.evaluer(null, null, maintenant).douteuse)
+    fun `date absente illisible ou future signalee meme pour une position precise`() {
+        for (heure in listOf(null, "hier", "2026-12-19T17:59:00Zabc", "2026-12-19T18:00:01Z")) {
+            val q = QualitePosition.evaluer(10.0, heure, maintenant)
+            assertTrue(q.douteuse)
+            assertTrue(q.ageInconnu)
+            assertNull(q.ageMinutes)
+        }
     }
 
     @Test
@@ -43,11 +48,17 @@ class QualitePositionTest {
 
     @Test
     fun `2 minutes pile reste recente`() {
-        assertNull(QualitePosition.evaluer(null, "2026-12-19T17:58:00.000Z", maintenant).ageMinutes)
+        val heure = "2026-12-19T17:58:00.000Z"
+        val recente = QualitePosition.evaluer(null, heure, maintenant)
+        assertFalse(recente.douteuse)
+        assertEquals(1L, recente.prochainCalculMs)
+        val ancienne = QualitePosition.evaluer(null, heure, maintenant + 1)
+        assertEquals(2L, ancienne.ageMinutes)
+        assertEquals(59_999L, ancienne.prochainCalculMs)
     }
 
     @Test
-    fun `heure sans millisecondes acceptee, heure illisible ignoree`() {
+    fun `heure sans millisecondes acceptee, heure illisible sans age chiffre`() {
         assertEquals(10L, QualitePosition.evaluer(null, "2026-12-19T17:50:00Z", maintenant).ageMinutes)
         assertNull(QualitePosition.evaluer(null, "hier", maintenant).ageMinutes)
     }

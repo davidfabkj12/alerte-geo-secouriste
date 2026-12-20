@@ -81,6 +81,7 @@
     <string name="chargement_intervention">Chargement de l’intervention</string>
     <!-- Position du SOS approximative ou ancienne -->
     <string name="position_approximative">Position approximative (± %1$s)</string>
+    <string name="position_age_inconnu">Heure de position inconnue</string>
     <string name="position_ancienne">Position d\'il y a %1$d min</string>
     <string name="position_conseil_proposition">Appelez la victime après avoir accepté, pour la situer.</string>
     <string name="position_conseil_detail">Appelez la victime pour la situer.</string>
