@@ -342,7 +342,8 @@ class DetailInterventionActivity : AppCompatActivity() {
     private fun soumettreRapportPuisCloturer(id: String, texte: String, pdf: Uri?, sheet: BottomSheetDialog) {
         lifecycleScope.launch {
             // 1) Envoi du rapport seulement si quelque chose a été saisi/joint.
-            if (texte.isNotBlank() || pdf != null) {
+            val avecRapport = texte.isNotBlank() || pdf != null
+            if (avecRapport) {
                 val part = pdf?.let { construirePartPdf(it) }
                 when (val r = repository.envoyerRapport(id, texte, part)) {
                     is AuthResult.Success -> { /* continue vers la clôture */ }
@@ -358,7 +359,8 @@ class DetailInterventionActivity : AppCompatActivity() {
             // 2) Clôture de l'intervention.
             when (val r = repository.majStatut(id, "cloture")) {
                 is AuthResult.Success -> {
-                    Toast.makeText(this@DetailInterventionActivity, R.string.rapport_envoye, Toast.LENGTH_SHORT).show()
+                    val message = if (avecRapport) R.string.cloture_avec_rapport else R.string.intervention_cloturee
+                    Toast.makeText(this@DetailInterventionActivity, message, Toast.LENGTH_SHORT).show()
                     sheet.dismiss()
                     finish()
                 }
