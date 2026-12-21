@@ -34,6 +34,7 @@ import com.lushi.secouriste.util.intentDetailsApplication
 import com.lushi.secouriste.util.intentReglagesNotifications
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
+import com.lushi.secouriste.util.confirmerStatut
 import kotlinx.coroutines.launch
 
 class InterventionsFragment : Fragment() {
@@ -74,8 +75,7 @@ class InterventionsFragment : Fragment() {
 
         binding.btnPrendreEnCharge.setOnClickListener {
             val id = nouvelleAlerteId ?: return@setOnClickListener
-            val (titre, message, bouton) = StatutUi.confirmation("en_cours")
-            requireContext().confirmerAction(titre, message, bouton) { accepter(id) }
+            requireContext().confirmerStatut("en_cours") { accepter(id) }
         }
         binding.btnDecliner.setOnClickListener {
             val id = nouvelleAlerteId ?: return@setOnClickListener
@@ -280,8 +280,7 @@ class InterventionsFragment : Fragment() {
     }
 
     private fun majStatut(intervention: Intervention, statut: String) {
-        val (titre, message, bouton) = StatutUi.confirmation(statut, attribuee = true)
-        requireContext().confirmerAction(titre, message, bouton) {
+        requireContext().confirmerStatut(statut, attribuee = true) {
             majStatutParId(intervention.id, statut)
         }
     }

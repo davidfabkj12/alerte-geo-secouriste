@@ -32,6 +32,7 @@ import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.suivrePosition
 import kotlinx.coroutines.Job
 import com.lushi.secouriste.util.confirmerAction
+import com.lushi.secouriste.util.confirmerStatut
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -174,8 +175,7 @@ class DetailInterventionActivity : AppCompatActivity() {
             binding.btnPrincipal.visibility = View.VISIBLE
             binding.btnPrincipal.text = principal.second
             binding.btnPrincipal.setOnClickListener {
-                val (titre, message, bouton) = StatutUi.confirmation(principal.first, a.attribuee)
-                confirmerAction(titre, message, bouton) {
+                confirmerStatut(principal.first, a.attribuee) {
                     if (proposition) accepter(a) else changerStatut(principal.first, termine = false)
                 }
             }
@@ -198,8 +198,7 @@ class DetailInterventionActivity : AppCompatActivity() {
         } else if (active) {
             binding.btnAnnuler.text = getString(R.string.annuler)
             binding.btnAnnuler.setOnClickListener {
-                val (titre, message, bouton) = StatutUi.confirmation("annulee")
-                confirmerAction(titre, message, bouton) { changerStatut("annulee", termine = true) }
+                confirmerStatut("annulee") { changerStatut("annulee", termine = true) }
             }
         }
     }
