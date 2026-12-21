@@ -58,6 +58,8 @@
     <string name="appeler">Appeler</string>
     <string name="en_route">En route</string>
     <string name="sur_place">Sur place</string>
+    <string name="statut_suivant">Statut suivant : %1$s</string>
+    <string name="statut_enregistre">Statut enregistré : %1$s</string>
     <string name="cloturer">Clôturer</string>
     <string name="annuler">Annuler</string>
     <string name="garder_intervention">Garder l\'intervention</string>

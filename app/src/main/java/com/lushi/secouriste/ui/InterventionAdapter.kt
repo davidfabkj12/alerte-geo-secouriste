@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.lushi.secouriste.data.model.Intervention
 import com.lushi.secouriste.databinding.ItemInterventionBinding
 import com.lushi.secouriste.util.StatutUi
+import com.lushi.secouriste.util.afficherProchainStatut
 
 class InterventionAdapter(
     private val onAppeler: (String?) -> Unit,
@@ -68,7 +69,7 @@ class InterventionAdapter(
         val prochain = StatutUi.prochainStatut(item.statut, attribuee = true)
         if (prochain != null) {
             b.btnAvancer.visibility = View.VISIBLE
-            b.btnAvancer.text = prochain.second
+            b.btnAvancer.afficherProchainStatut(prochain.first, prochain.second)
             b.btnAvancer.setOnClickListener { onStatut(item, prochain.first) }
         } else {
             b.btnAvancer.visibility = View.GONE

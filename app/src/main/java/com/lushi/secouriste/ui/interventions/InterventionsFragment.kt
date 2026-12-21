@@ -35,6 +35,7 @@ import com.lushi.secouriste.util.intentReglagesNotifications
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.confirmerAction
 import com.lushi.secouriste.util.confirmerStatut
+import com.lushi.secouriste.util.signalerStatutEnregistre
 import kotlinx.coroutines.launch
 
 class InterventionsFragment : Fragment() {
@@ -290,6 +291,7 @@ class InterventionsFragment : Fragment() {
             when (val r = repository.majStatut(id, statut)) {
                 is AuthResult.Success -> {
                     _binding ?: return@launch
+                    requireContext().signalerStatutEnregistre(statut)
                     charger()
                 }
                 is AuthResult.Error -> {
