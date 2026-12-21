@@ -23,6 +23,7 @@ import com.lushi.secouriste.databinding.FragmentProfilBinding
 import com.lushi.secouriste.util.DisponibiliteState
 import com.lushi.secouriste.util.confirmationArretSuivi
 import com.lushi.secouriste.util.confirmerAction
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class ProfilFragment : Fragment() {
@@ -92,10 +93,18 @@ class ProfilFragment : Fragment() {
         }
     }
 
+    private var verificationHorsService: Job? = null
+
     private fun demanderHorsService(accueil: AppCompatActivity) {
-        binding.switchDispo.isEnabled = false
-        accueil.lifecycleScope.launch {
-            val confirmation = repository.confirmationArretSuivi()
+        // Le suivi reste actif tant que le passage hors service n'est pas confirmé.
+        binding.switchDispo.isChecked = true
+        // Éviter les doubles demandes sans faire annoncer « désactivé » par TalkBack.
+        if (verificationHorsService?.isActive == true) return
+        verificationHorsService = accueil.lifecycleScope.launch {
+            val confirmation = repository.confirmationArretSuivi {
+                _binding?.tvVerificationDispo?.setText(R.string.verification_en_cours)
+            }
+            _binding?.tvVerificationDispo?.text = null
             if (accueil.isFinishing) return@launch // session expirée pendant la vérification
             if (confirmation == null) {
                 changerDisponibilite(accueil, false)
@@ -131,7 +140,7 @@ class ProfilFragment : Fragment() {
             var fenetreOuverte = false
             try {
                 val confirmation = repository.confirmationArretSuivi {
-                    binding.tvVerificationDeconnexion.setText(R.string.verification_deconnexion)
+                    binding.tvVerificationDeconnexion.setText(R.string.verification_en_cours)
                 }
                 _binding ?: return@launch
                 val accueil = requireActivity() as MainActivity

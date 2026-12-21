@@ -105,11 +105,20 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <TextView
+                android:id="@+id/tv_verification_dispo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="18dp"
+                android:gravity="center"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
             <!-- Organisation -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
                 android:layout_marginStart="4dp"
                 android:text="@string/mon_organisation"
                 android:textColor="@color/text_secondary"
