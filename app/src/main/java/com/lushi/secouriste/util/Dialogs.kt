@@ -1,6 +1,7 @@
 package com.lushi.secouriste.util
 
 import android.content.Context
+import androidx.appcompat.app.AlertDialog
 import androidx.annotation.StringRes
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lushi.secouriste.R
@@ -17,11 +18,10 @@ fun Context.confirmerAction(
     texteConfirmer: String,
     @StringRes texteRetour: Int = R.string.annuler,
     onConfirmer: () -> Unit
-) {
+): AlertDialog =
     MaterialAlertDialogBuilder(this)
         .setTitle(titre)
         .setMessage(message)
         .setNegativeButton(texteRetour, null)
         .setPositiveButton(texteConfirmer) { _, _ -> onConfirmer() }
         .show()
-}
