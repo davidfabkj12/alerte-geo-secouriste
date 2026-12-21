@@ -27,6 +27,7 @@
     <string name="nouvelle_alerte_titre">Nouvelle alerte à proximité</string>
     <string name="prendre_en_charge">Prendre en charge</string>
     <string name="decliner">Décliner</string>
+    <string name="alerte_declinee">Alerte déclinée</string>
 
     <!-- Notification systeme : alerte assignee -->
     <string name="canal_alertes_nom">Alertes à proximité</string>
@@ -83,7 +84,7 @@
     <string name="batterie_message">Pour recevoir les alertes même écran éteint, autorisez l\'application à fonctionner sans restriction de batterie. Sur Tecno, Infinix, itel ou Xiaomi, activez aussi le « démarrage automatique » de l\'application dans les réglages.</string>
     <string name="plus_tard">Plus tard</string>
     <string name="ouvrir_reglages">Ouvrir les réglages</string>
-    <string name="localisation_requise">La localisation est nécessaire pour être en service : c\'est elle qui permet de vous proposer les alertes proches de vous.</string>
+    <string name="localisation_requise">Autorisez la localisation pour recevoir les alertes proches.</string>
     <string name="hors_service_non_enregistre">Passage hors service non enregistré. L\'application réessaie.</string>
     <string name="chargement_intervention">Chargement de l’intervention</string>
     <!-- Position du SOS approximative ou ancienne -->

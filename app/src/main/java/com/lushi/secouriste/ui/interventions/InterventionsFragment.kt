@@ -114,6 +114,8 @@ class InterventionsFragment : Fragment() {
         lifecycleScope.launch {
             when (val r = repository.repondre(alerteId, "decliner")) {
                 is AuthResult.Success -> {
+                    _binding ?: return@launch
+                    Toast.makeText(requireContext(), R.string.alerte_declinee, Toast.LENGTH_SHORT).show()
                     masquerCarteNouvelle()
                     charger()
                 }

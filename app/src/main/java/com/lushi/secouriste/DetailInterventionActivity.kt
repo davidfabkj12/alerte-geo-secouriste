@@ -224,7 +224,10 @@ class DetailInterventionActivity : AppCompatActivity() {
         val id = alerteId ?: return
         lifecycleScope.launch {
             when (val r = repository.repondre(id, "decliner")) {
-                is AuthResult.Success -> finish()
+                is AuthResult.Success -> {
+                    Toast.makeText(this@DetailInterventionActivity, R.string.alerte_declinee, Toast.LENGTH_SHORT).show()
+                    finish()
+                }
                 is AuthResult.Error -> Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
             }
         }
