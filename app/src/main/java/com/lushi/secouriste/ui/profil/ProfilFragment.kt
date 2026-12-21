@@ -104,8 +104,8 @@ class ProfilFragment : Fragment() {
         binding.tvOrganisation.text = p.organisation?.takeIf { it.isNotBlank() }
             ?: getString(com.lushi.secouriste.R.string.org_inconnue)
         binding.tvOrgType.text = when (p.organisation_type) {
-            "etatique" -> "Organisation etatique"
-            "prive"    -> "Organisation privee"
+            "etatique" -> getString(com.lushi.secouriste.R.string.org_etatique)
+            "prive"    -> getString(com.lushi.secouriste.R.string.org_privee)
             else       -> ""
         }
     }
