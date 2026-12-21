@@ -48,8 +48,8 @@ class MainActivity : AppCompatActivity() {
             // Sans position, le dispatch ne peut pas proposer d'alertes à ce secouriste
             // (et Android 14+ refuse le service de premier plan) : hors service.
             android.widget.Toast.makeText(this, R.string.localisation_requise, android.widget.Toast.LENGTH_LONG).show()
-            DisponibiliteState.definir(false)
-            lifecycleScope.launch { repository.majDisponibilite("hors_service") }
+            DisponibiliteState.imposerHorsService()
+            confirmerHorsService()
         }
     }
 
@@ -95,6 +95,18 @@ class MainActivity : AppCompatActivity() {
                 depuisLogin = savedInstanceState == null &&
                     intent.getBooleanExtra(EXTRA_DEPUIS_LOGIN, false)
             )
+        } else if (DisponibiliteState.horsServiceAConfirmer) {
+            confirmerHorsService() // l'écran précédent s'est fermé avant la confirmation
+        }
+    }
+
+    private fun confirmerHorsService() {
+        lifecycleScope.launch {
+            DisponibiliteState.confirmerHorsService(repository) {
+                android.widget.Toast.makeText(
+                    this@MainActivity, R.string.hors_service_non_enregistre, android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
         }
     }
 
