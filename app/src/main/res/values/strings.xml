@@ -72,7 +72,8 @@
     <string name="cloturer_intervention">Clôturer l\'intervention</string>
     <string name="rapport_optionnel">Vous pouvez ajouter un rapport, ou clôturer directement.</string>
     <string name="voir_pdf">Voir le PDF</string>
-    <string name="rapport_envoye">Rapport enregistré</string>
+    <string name="intervention_cloturee">Intervention clôturée</string>
+    <string name="cloture_avec_rapport">Intervention clôturée. Rapport enregistré.</string>
     <string name="aucun_rapport">Aucun rapport pour cette intervention.</string>
     <string name="batterie_titre">Recevoir les alertes en permanence</string>
     <string name="batterie_message">Pour recevoir les alertes même écran éteint, autorisez l\'application à fonctionner sans restriction de batterie. Sur Tecno, Infinix, itel ou Xiaomi, activez aussi le « démarrage automatique » de l\'application dans les réglages.</string>
