@@ -52,6 +52,8 @@
     <string name="historique_titre">Historique des interventions</string>
     <string name="aucun_historique">Aucune intervention passée.</string>
     <string name="org_inconnue">Organisation non renseignée</string>
+    <string name="org_etatique">Organisation étatique</string>
+    <string name="org_privee">Organisation privée</string>
     <string name="a_rapport">Rapport</string>
 
     <!-- Actions -->
