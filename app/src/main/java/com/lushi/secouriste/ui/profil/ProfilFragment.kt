@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.lushi.secouriste.DetailInterventionActivity
 import com.lushi.secouriste.MainActivity
+import com.lushi.secouriste.R
 import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.model.ProfilSecouriste
 import com.lushi.secouriste.data.network.ApiClient
@@ -19,6 +20,8 @@ import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.FragmentProfilBinding
 import com.lushi.secouriste.util.DisponibiliteState
+import com.lushi.secouriste.util.confirmationDeconnexion
+import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 
 class ProfilFragment : Fragment() {
@@ -77,11 +80,30 @@ class ProfilFragment : Fragment() {
         binding.rvHistorique.layoutManager = LinearLayoutManager(requireContext())
         binding.rvHistorique.adapter = historiqueAdapter
 
-        binding.btnDeconnexion.setOnClickListener {
-            (requireActivity() as MainActivity).deconnecter()
-        }
+        binding.btnDeconnexion.setOnClickListener { demanderDeconnexion() }
 
         chargerProfil()
+    }
+
+    private fun demanderDeconnexion() {
+        binding.btnDeconnexion.isEnabled = false
+        viewLifecycleOwner.lifecycleScope.launch {
+            val confirmation = repository.confirmationDeconnexion()
+            val b = _binding ?: return@launch
+            b.btnDeconnexion.isEnabled = true
+            val accueil = requireActivity() as MainActivity
+            if (accueil.isFinishing) return@launch // session expirée pendant la vérification
+            if (confirmation == null) {
+                accueil.deconnecter()
+            } else {
+                accueil.confirmerAction(
+                    getString(R.string.deconnexion_titre),
+                    getString(confirmation.message),
+                    getString(R.string.se_deconnecter),
+                    R.string.rester_connecte
+                ) { accueil.deconnecter() }
+            }
+        }
     }
 
     override fun onResume() {
