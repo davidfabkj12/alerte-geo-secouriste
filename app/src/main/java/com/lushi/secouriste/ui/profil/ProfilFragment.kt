@@ -118,23 +118,36 @@ class ProfilFragment : Fragment() {
         b.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
     }
 
+    /**
+     * Un appui pendant la vérification ou la confirmation est ignoré. Le bouton reste
+     * actif : le désactiver faisait annoncer « désactivé » puis « activé » par TalkBack.
+     */
+    private var verificationDeconnexion = false
+
     private fun demanderDeconnexion() {
-        binding.btnDeconnexion.isEnabled = false
+        if (verificationDeconnexion) return
+        verificationDeconnexion = true
         viewLifecycleOwner.lifecycleScope.launch {
-            val confirmation = repository.confirmationArretSuivi()
-            val b = _binding ?: return@launch
-            b.btnDeconnexion.isEnabled = true
-            val accueil = requireActivity() as MainActivity
-            if (accueil.isFinishing) return@launch // session expirée pendant la vérification
-            if (confirmation == null) {
-                accueil.deconnecter()
-            } else {
-                accueil.confirmerAction(
-                    getString(R.string.deconnexion_titre),
-                    getString(confirmation.message),
-                    getString(R.string.se_deconnecter),
-                    R.string.rester_connecte
-                ) { accueil.deconnecter() }
+            var fenetreOuverte = false
+            try {
+                val confirmation = repository.confirmationArretSuivi()
+                _binding ?: return@launch
+                val accueil = requireActivity() as MainActivity
+                if (accueil.isFinishing) return@launch // session expirée pendant la vérification
+                if (confirmation == null) {
+                    accueil.deconnecter()
+                } else {
+                    accueil.confirmerAction(
+                        getString(R.string.deconnexion_titre),
+                        getString(confirmation.message),
+                        getString(R.string.se_deconnecter),
+                        R.string.rester_connecte
+                    ) { accueil.deconnecter() }
+                        .setOnDismissListener { verificationDeconnexion = false }
+                    fenetreOuverte = true
+                }
+            } finally {
+                if (!fenetreOuverte) verificationDeconnexion = false
             }
         }
     }
