@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -20,7 +21,7 @@ import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.FragmentProfilBinding
 import com.lushi.secouriste.util.DisponibiliteState
-import com.lushi.secouriste.util.confirmationDeconnexion
+import com.lushi.secouriste.util.confirmationArretSuivi
 import com.lushi.secouriste.util.confirmerAction
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,8 @@ class ProfilFragment : Fragment() {
 
         // Disponibilité : reflète l'état partagé (qui peut changer après coup, quand
         // MainActivity a lu l'état serveur) et pilote le suivi GPS via MainActivity.
+        // Sans état restauré par Android : il relancerait une demande au retour sur l'onglet.
+        binding.switchDispo.isSaveEnabled = false
         binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
         DisponibiliteState.enService.observe(viewLifecycleOwner) { actif ->
             if (binding.switchDispo.isChecked != actif) binding.switchDispo.isChecked = actif
@@ -66,15 +69,8 @@ class ProfilFragment : Fragment() {
         binding.switchDispo.setOnCheckedChangeListener { _, checked ->
             // Changement venu de l'état partagé (observer ci-dessus) : rien à envoyer.
             if (checked == DisponibiliteState.enService.value) return@setOnCheckedChangeListener
-            // Un seul changement à la fois, sans quoi deux réponses pourraient se croiser.
-            binding.switchDispo.isEnabled = false
-            lifecycleScope.launch {
-                val erreur = DisponibiliteState.demander(repository, checked, actuelle = !checked)
-                val b = _binding ?: return@launch
-                b.switchDispo.isEnabled = true
-                b.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
-                if (erreur != null) Toast.makeText(requireContext(), erreur, Toast.LENGTH_LONG).show()
-            }
+            val accueil = requireActivity() as AppCompatActivity
+            if (checked) changerDisponibilite(accueil, true) else demanderHorsService(accueil)
         }
 
         binding.rvHistorique.layoutManager = LinearLayoutManager(requireContext())
@@ -85,10 +81,47 @@ class ProfilFragment : Fragment() {
         chargerProfil()
     }
 
+    /** Va au bout même si l'onglet change : le secouriste compte sur l'état demandé. */
+    private fun changerDisponibilite(accueil: AppCompatActivity, actif: Boolean) {
+        // Un seul changement à la fois, sans quoi deux réponses pourraient se croiser.
+        _binding?.switchDispo?.isEnabled = false
+        accueil.lifecycleScope.launch {
+            val erreur = DisponibiliteState.demander(repository, actif, actuelle = !actif)
+            if (erreur != null) Toast.makeText(accueil, erreur, Toast.LENGTH_LONG).show()
+            retablirInterrupteur()
+        }
+    }
+
+    private fun demanderHorsService(accueil: AppCompatActivity) {
+        binding.switchDispo.isEnabled = false
+        accueil.lifecycleScope.launch {
+            val confirmation = repository.confirmationArretSuivi()
+            if (accueil.isFinishing) return@launch // session expirée pendant la vérification
+            if (confirmation == null) {
+                changerDisponibilite(accueil, false)
+                return@launch
+            }
+            // Toujours en service tant que le secouriste n'a pas confirmé.
+            retablirInterrupteur()
+            accueil.confirmerAction(
+                accueil.getString(R.string.hors_service_titre),
+                accueil.getString(confirmation.message),
+                accueil.getString(R.string.passer_hors_service),
+                R.string.rester_en_service
+            ) { changerDisponibilite(accueil, false) }
+        }
+    }
+
+    private fun retablirInterrupteur() {
+        val b = _binding ?: return
+        b.switchDispo.isEnabled = true
+        b.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
+    }
+
     private fun demanderDeconnexion() {
         binding.btnDeconnexion.isEnabled = false
         viewLifecycleOwner.lifecycleScope.launch {
-            val confirmation = repository.confirmationDeconnexion()
+            val confirmation = repository.confirmationArretSuivi()
             val b = _binding ?: return@launch
             b.btnDeconnexion.isEnabled = true
             val accueil = requireActivity() as MainActivity

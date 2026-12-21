@@ -13,25 +13,25 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class ConfirmationDeconnexionTest {
+class ConfirmationArretSuiviTest {
     private val repo = mockk<SecouristeRepository>()
 
     @Test
     fun `intervention en cours - confirmation demandee`() = runTest {
         coEvery { repo.mesInterventions() } returns AuthResult.Success(listOf(mockk<Intervention>()))
-        assertEquals(ConfirmationDeconnexion.INTERVENTION_EN_COURS, repo.confirmationDeconnexion())
+        assertEquals(ConfirmationArretSuivi.INTERVENTION_EN_COURS, repo.confirmationArretSuivi())
     }
 
     @Test
-    fun `aucune intervention - deconnexion directe`() = runTest {
+    fun `aucune intervention - pas de confirmation`() = runTest {
         coEvery { repo.mesInterventions() } returns AuthResult.Success(emptyList())
-        assertNull(repo.confirmationDeconnexion())
+        assertNull(repo.confirmationArretSuivi())
     }
 
     @Test
     fun `serveur injoignable - confirmation demandee`() = runTest {
         coEvery { repo.mesInterventions() } returns AuthResult.Error("Serveur injoignable")
-        assertEquals(ConfirmationDeconnexion.ETAT_INCONNU, repo.confirmationDeconnexion())
+        assertEquals(ConfirmationArretSuivi.ETAT_INCONNU, repo.confirmationArretSuivi())
     }
 
     @Test
@@ -40,7 +40,7 @@ class ConfirmationDeconnexionTest {
             delay(30_000)
             AuthResult.Success(emptyList())
         }
-        assertEquals(ConfirmationDeconnexion.ETAT_INCONNU, repo.confirmationDeconnexion())
+        assertEquals(ConfirmationArretSuivi.ETAT_INCONNU, repo.confirmationArretSuivi())
         assertEquals(3_000L, testScheduler.currentTime)
     }
 }
