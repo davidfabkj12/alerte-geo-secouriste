@@ -259,12 +259,21 @@
                 android:layout_marginTop="6dp"
                 android:nestedScrollingEnabled="false" />
 
+            <TextView
+                android:id="@+id/tv_verification_deconnexion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="20dp"
+                android:gravity="center"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_deconnexion"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="20dp"
                 android:text="@string/deconnexion"
                 android:textColor="@color/status_active"
                 app:strokeColor="@color/status_active"

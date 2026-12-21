@@ -130,7 +130,9 @@ class ProfilFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             var fenetreOuverte = false
             try {
-                val confirmation = repository.confirmationArretSuivi()
+                val confirmation = repository.confirmationArretSuivi {
+                    binding.tvVerificationDeconnexion.setText(R.string.verification_deconnexion)
+                }
                 _binding ?: return@launch
                 val accueil = requireActivity() as MainActivity
                 if (accueil.isFinishing) return@launch // session expirée pendant la vérification
@@ -147,6 +149,7 @@ class ProfilFragment : Fragment() {
                     fenetreOuverte = true
                 }
             } finally {
+                _binding?.tvVerificationDeconnexion?.text = null
                 if (!fenetreOuverte) verificationDeconnexion = false
             }
         }
