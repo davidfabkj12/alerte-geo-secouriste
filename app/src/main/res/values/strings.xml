@@ -60,6 +60,7 @@
     <string name="sur_place">Sur place</string>
     <string name="cloturer">Clôturer</string>
     <string name="annuler">Annuler</string>
+    <string name="garder_intervention">Garder l\'intervention</string>
     <string name="itineraire">Itinéraire</string>
     <string name="maps_indisponible">Aucune application de navigation trouvée.</string>
 
