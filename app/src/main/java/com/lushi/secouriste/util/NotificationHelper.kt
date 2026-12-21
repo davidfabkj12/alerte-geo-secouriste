@@ -45,7 +45,7 @@ object NotificationHelper {
         creerCanal(context)
 
         val type = StatutUi.libelleType(notif.type_incident ?: "autre")
-        val dist = notif.distance_m?.let { " a $it m" } ?: ""
+        val dist = notif.distance_m?.let { " à $it m" } ?: ""
         val texte = context.getString(R.string.notif_alerte_texte, "$type$dist")
 
         // Pile de retour synthetique : MainActivity (liste) sous le detail, pour qu'au

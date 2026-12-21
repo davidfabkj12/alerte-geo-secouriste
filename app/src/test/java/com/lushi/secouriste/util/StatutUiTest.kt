@@ -63,7 +63,8 @@ class StatutUiTest {
         val litteral = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
         for (chemin in listOf(
             "src/main/java/com/lushi/secouriste/util/StatutUi.kt",
-            "src/main/java/com/lushi/secouriste/DetailInterventionActivity.kt"
+            "src/main/java/com/lushi/secouriste/DetailInterventionActivity.kt",
+            "src/main/java/com/lushi/secouriste/util/NotificationHelper.kt"
         )) {
             litteral.findAll(File(chemin).readText()).forEach { textes += chemin to it.value }
         }
@@ -71,7 +72,7 @@ class StatutUiTest {
             val oubli = oublis.find(texte)
             check(oubli == null) { "$source : « ${oubli?.value} » sans accent dans $texte" }
             // « a 300 m » pour « à 300 m » : préposition en tête d'un texte de distance.
-            check(!texte.startsWith("\"a ")) { "$source : « a » sans accent dans $texte" }
+            check(!texte.startsWith("\"a ") && !texte.startsWith("\" a ")) { "$source : « a » sans accent dans $texte" }
         }
     }
 
