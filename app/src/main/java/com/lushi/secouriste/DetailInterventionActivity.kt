@@ -27,12 +27,14 @@ import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.ActivityDetailInterventionBinding
 import com.lushi.secouriste.databinding.SheetRapportBinding
 import com.lushi.secouriste.util.StatutUi
+import com.lushi.secouriste.util.afficherProchainStatut
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.suivrePosition
 import kotlinx.coroutines.Job
 import com.lushi.secouriste.util.confirmerAction
 import com.lushi.secouriste.util.confirmerStatut
+import com.lushi.secouriste.util.signalerStatutEnregistre
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -173,7 +175,7 @@ class DetailInterventionActivity : AppCompatActivity() {
         val principal = StatutUi.prochainStatut(a.statut, a.attribuee)
         if (principal != null) {
             binding.btnPrincipal.visibility = View.VISIBLE
-            binding.btnPrincipal.text = principal.second
+            binding.btnPrincipal.afficherProchainStatut(principal.first, principal.second)
             binding.btnPrincipal.setOnClickListener {
                 confirmerStatut(principal.first, a.attribuee) {
                     if (proposition) accepter(a) else changerStatut(principal.first, termine = false)
@@ -404,7 +406,10 @@ class DetailInterventionActivity : AppCompatActivity() {
         val id = alerteId ?: return
         lifecycleScope.launch {
             when (val r = repository.majStatut(id, statut)) {
-                is AuthResult.Success -> if (termine) finish() else charger()
+                is AuthResult.Success -> {
+                    signalerStatutEnregistre(statut)
+                    if (termine) finish() else charger()
+                }
                 is AuthResult.Error -> Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
             }
         }
