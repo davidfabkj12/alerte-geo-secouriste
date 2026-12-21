@@ -65,6 +65,7 @@ class ProfilFragment : Fragment() {
         binding.switchDispo.isSaveEnabled = false
         binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
         DisponibiliteState.enService.observe(viewLifecycleOwner) { actif ->
+            binding.tvAideDispo.setText(if (actif) R.string.disponible_aide else R.string.hors_service_aide)
             if (binding.switchDispo.isChecked != actif) binding.switchDispo.isChecked = actif
         }
         binding.switchDispo.setOnCheckedChangeListener { _, checked ->
