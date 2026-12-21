@@ -11,7 +11,8 @@
     <!-- Accueil -->
     <string name="mes_interventions">Mes interventions</string>
     <string name="disponible">Disponible pour intervention</string>
-    <string name="disponible_aide">Vous recevez les alertes proches en temps réel.</string>
+    <string name="disponible_aide">Vous pouvez recevoir des alertes à proximité.</string>
+    <string name="hors_service_aide">Passez en service pour recevoir de nouvelles alertes à proximité.</string>
     <string name="aucune_intervention">Aucune intervention en cours</string>
     <string name="aucune_intervention_aide">Les interventions acceptées apparaîtront ici.</string>
     <string name="retour">Retour</string>
