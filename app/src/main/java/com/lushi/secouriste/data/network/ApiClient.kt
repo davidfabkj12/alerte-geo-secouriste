@@ -1,6 +1,7 @@
 package com.lushi.secouriste.data.network
 
 import com.lushi.secouriste.BuildConfig
+import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -41,6 +42,8 @@ object ApiClient {
 
     // Le serveur peut avoir enregistré la transition avant la perte de la réponse.
     private val clientStatut = okHttpClient.newBuilder()
+        // Éviter une connexion inactive déjà fermée par le serveur sans rejouer le PATCH.
+        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
         .retryOnConnectionFailure(false)
         .build()
 
