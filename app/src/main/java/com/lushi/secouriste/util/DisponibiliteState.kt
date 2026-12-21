@@ -2,6 +2,9 @@ package com.lushi.secouriste.util
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import com.lushi.secouriste.data.repository.SecouristeRepository
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Disponibilité du secouriste, partagée entre l'écran Profil (qui la modifie via le
@@ -28,6 +31,19 @@ object DisponibiliteState {
         initialise = true
         if (_enService.value != actif) _enService.value = actif
     }
+
+    /**
+     * Demande un changement au serveur puis applique la disponibilité obtenue. Renvoie le
+     * message d'erreur éventuel. Va au bout même si l'écran se ferme : sinon le serveur
+     * pourrait changer d'état sans que l'application le sache.
+     */
+    suspend fun demander(repository: SecouristeRepository, actif: Boolean, actuelle: Boolean): String? =
+        withContext(NonCancellable) {
+            val obtenue = repository.changerDisponibilite(actif, actuelle)
+            // Session fermée entre-temps : ne pas marquer l'état comme déjà déterminé.
+            if (initialise) definir(obtenue.enService)
+            obtenue.erreur
+        }
 
     /** Fin de session : le prochain compte connecté repartira d'un état à déterminer. */
     fun reinitialiser() {

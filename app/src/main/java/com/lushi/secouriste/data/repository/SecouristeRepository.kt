@@ -11,6 +11,7 @@ import com.lushi.secouriste.data.model.StatutRequest
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.util.messageReseau
 import com.lushi.secouriste.util.messageServeur
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -81,6 +82,21 @@ class SecouristeRepository(
         else AuthResult.Error(messageServeur(r, "Changement de disponibilité impossible"))
     }
 
+    /**
+     * Demande une disponibilité et renvoie celle à afficher. Après un échec, seul le
+     * serveur sait s'il propose encore des alertes : on relit son état (la demande a pu
+     * passer malgré une réponse perdue). S'il reste injoignable, on garde [actuelle].
+     */
+    suspend fun changerDisponibilite(demandee: Boolean, actuelle: Boolean): Disponibilite {
+        val r = majDisponibilite(if (demandee) "en_service" else "hors_service")
+        if (r !is AuthResult.Error) return Disponibilite(demandee)
+        val profil = withTimeoutOrNull(DELAI_RELECTURE_MS) { monProfil() }
+        val statut = (profil as? AuthResult.Success)?.data?.statut
+        // en_intervention compte comme disponible, comme au lancement de l'application.
+        val reelle = if (statut == null) actuelle else statut != "hors_service"
+        return Disponibilite(reelle, r.message.takeIf { statut == null || reelle != demandee })
+    }
+
     /** Profil du secouriste connecté (identité + organisation). */
     suspend fun monProfil(): AuthResult<ProfilSecouriste> = appel { token ->
         val r = apiService.monProfil(token)
@@ -125,4 +141,11 @@ class SecouristeRepository(
             AuthResult.Error(messageReseau(e))
         }
     }
+
+    private companion object {
+        const val DELAI_RELECTURE_MS = 5000L
+    }
 }
+
+/** Disponibilité à afficher, avec le message à montrer si la demande n'a pas abouti. */
+data class Disponibilite(val enService: Boolean, val erreur: String? = null)

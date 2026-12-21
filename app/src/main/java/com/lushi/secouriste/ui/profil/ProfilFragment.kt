@@ -63,12 +63,14 @@ class ProfilFragment : Fragment() {
         binding.switchDispo.setOnCheckedChangeListener { _, checked ->
             // Changement venu de l'état partagé (observer ci-dessus) : rien à envoyer.
             if (checked == DisponibiliteState.enService.value) return@setOnCheckedChangeListener
-            DisponibiliteState.definir(checked)
+            // Un seul changement à la fois, sans quoi deux réponses pourraient se croiser.
+            binding.switchDispo.isEnabled = false
             lifecycleScope.launch {
-                val r = repository.majDisponibilite(if (checked) "en_service" else "hors_service")
-                if (r is AuthResult.Error) {
-                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
-                }
+                val erreur = DisponibiliteState.demander(repository, checked, actuelle = !checked)
+                val b = _binding ?: return@launch
+                b.switchDispo.isEnabled = true
+                b.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
+                if (erreur != null) Toast.makeText(requireContext(), erreur, Toast.LENGTH_LONG).show()
             }
         }
 

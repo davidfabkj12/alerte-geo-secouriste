@@ -108,7 +108,13 @@ class MainActivity : AppCompatActivity() {
     private fun initialiserDisponibilite(depuisLogin: Boolean) {
         if (depuisLogin) {
             DisponibiliteState.definir(true)
-            lifecycleScope.launch { repository.majDisponibilite("en_service") }
+            lifecycleScope.launch {
+                // Échec : ne pas laisser croire au secouriste qu'il recevra des alertes.
+                val erreur = DisponibiliteState.demander(repository, actif = true, actuelle = false)
+                if (erreur != null) {
+                    android.widget.Toast.makeText(this@MainActivity, erreur, android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
             return
         }
         DisponibiliteState.definir(tokenManager.isEnService())
