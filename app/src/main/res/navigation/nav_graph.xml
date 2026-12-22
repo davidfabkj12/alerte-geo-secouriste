@@ -14,4 +14,5 @@
         android:name="com.lushi.secouriste.ui.profil.ProfilFragment"
         android:label="Profil" />
 
+    <fragment android:id="@+id/nav_disparitions" android:name="com.lushi.secouriste.ui.disparitions.DisparitionsFragment" android:label="@string/disparitions" />
 </navigation>

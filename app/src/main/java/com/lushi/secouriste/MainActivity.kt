@@ -1,5 +1,6 @@
 package com.lushi.secouriste
 
+import com.lushi.secouriste.ui.disparitions.SuiviDisparitions
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity() {
                 demarrerService()
                 proposerExclusionBatterie()
             } else {
+                SuiviDisparitions.reconcilier(this, emptySet())
                 InterventionService.arreter(this)
             }
         }
@@ -90,6 +92,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         demanderPermissionNotifications()
+        ouvrirDisparitions(intent)
 
         if (!DisponibiliteState.initialise) {
             initialiserDisponibilite(
@@ -98,6 +101,19 @@ class MainActivity : AppCompatActivity() {
             )
         } else if (DisponibiliteState.horsServiceAConfirmer) {
             confirmerHorsService() // l'écran précédent s'est fermé avant la confirmation
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ouvrirDisparitions(intent)
+    }
+
+    private fun ouvrirDisparitions(intent: Intent) {
+        if (intent.getBooleanExtra(SuiviDisparitions.EXTRA, false)) {
+            intent.removeExtra(SuiviDisparitions.EXTRA)
+            binding.bottomNav.selectedItemId = R.id.nav_disparitions
         }
     }
 
@@ -210,6 +226,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun fermerSession() {
+        SuiviDisparitions.reconcilier(this, emptySet())
         DisponibiliteState.reinitialiser()
         InterventionService.arreter(this)
         // L'écran de connexion et son message remplacent l'avis du service, s'il est déjà affiché.
