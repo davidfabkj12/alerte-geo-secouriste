@@ -95,6 +95,10 @@ class InterventionService : Service() {
         NotificationManagerCompat.from(this).cancel(NOTIF_FIN_SESSION_ID)
         // Déjà expirée (signal non encore traité par l'écran) : arrêt immédiat.
         SessionManager.expiree.observeForever(finDeSession)
+        // Le broker ferme la connexion d'un compte suspendu dès qu'il recharge ses comptes.
+        // Une requête authentifiée le confirme aussitôt (401, puis finDeSession), sans
+        // attendre le prochain envoi de position (jusqu'à 1 min hors intervention).
+        MqttManager.surCoupure = { scope.launch { repository.monProfil() } }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -227,6 +231,7 @@ class InterventionService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         if (auPremierPlan) {
+            MqttManager.surCoupure = null
             SessionManager.expiree.removeObserver(finDeSession)
             try {
                 getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(surveillanceReseau)
