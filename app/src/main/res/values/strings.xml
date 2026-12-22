@@ -45,6 +45,7 @@
     <string name="canal_service_desc">Indique que vous êtes en service et joignable</string>
     <string name="service_titre">Vous êtes en service</string>
     <string name="service_texte">Vous partagez votre position et pouvez recevoir des alertes.</string>
+    <string name="fin_session_titre">Vous ne recevez plus d\'alertes</string>
 
     <!-- Profil -->
     <string name="profil">Profil</string>
