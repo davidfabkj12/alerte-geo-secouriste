@@ -60,13 +60,26 @@ object MqttManager {
     private val _notification = MutableLiveData<NotificationSecouriste?>()
     val notification: LiveData<NotificationSecouriste?> = _notification
 
+    /**
+     * Appelé, sur le fil de Paho, quand le broker ferme une connexion établie sans que
+     * l'app l'ait demandé : réseau coupé, broker redémarré, ou compte retiré du broker
+     * (suspension, suppression). Jamais après [deconnecter].
+     */
+    @Volatile
+    var surCoupure: (() -> Unit)? = null
+
     private fun topic(uid: String) = "notifications/secouriste/$uid"
 
     /**
      * [identifiants] : compte MQTT personnel (reçu au login). null : repli sur les
      * identifiants partagés de la configuration (broker en ligne à compte unique).
      */
-    fun connecter(context: Context, uid: String, identifiants: MqttIdentifiants?) {
+    fun connecter(
+        context: Context,
+        uid: String,
+        identifiants: MqttIdentifiants?,
+        urlBroker: String = ApiClient.BROKER_URL
+    ) {
         appContext = context.applicationContext
         // Client du même compte, connecté OU en cours de (re)connexion : on le garde.
         // Le remplacer en pleine connexion laissait l'ancien vivant (voir deconnecter).
@@ -81,7 +94,7 @@ object MqttManager {
         // façon le nom d'utilisateur comme clientId.)
         val clientId = "secouriste-$uid"
         val nouveau = try {
-            MqttAsyncClient(ApiClient.BROKER_URL, clientId, MemoryPersistence())
+            MqttAsyncClient(urlBroker, clientId, MemoryPersistence())
         } catch (e: MqttException) {
             Log.e(TAG, "Création du client MQTT impossible", e); return
         }
@@ -99,6 +112,7 @@ object MqttManager {
             override fun connectionLost(cause: Throwable?) {
                 if (client !== nouveau) return
                 Log.w(TAG, "Connexion MQTT perdue", cause); _connecte.postValue(false)
+                surCoupure?.invoke()
             }
             override fun messageArrived(topic: String?, message: MqttMessage?) {
                 val charge = message?.payload?.toString(Charsets.UTF_8) ?: return
