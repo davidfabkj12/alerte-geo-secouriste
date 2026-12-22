@@ -17,7 +17,9 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -28,6 +30,7 @@ import com.lushi.secouriste.data.local.TokenManager
 import com.lushi.secouriste.data.network.ApiClient
 import com.lushi.secouriste.data.network.ApiService
 import com.lushi.secouriste.data.network.MqttManager
+import com.lushi.secouriste.data.network.SessionManager
 import com.lushi.secouriste.data.repository.AuthRepository
 import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
@@ -56,6 +59,13 @@ class InterventionService : Service() {
     private lateinit var tokenManager: TokenManager
     private var modeIntervention: Boolean? = null
     private var auPremierPlan = false
+    private var sessionTerminee = false
+
+    // Session expirée ou compte suspendu (401 sur une requête authentifiée). MainActivity,
+    // arrêtée quand l'app est en arrière-plan, n'y réagit qu'à la réouverture : sans cette
+    // surveillance, le service continuait à se dire « en service », à envoyer la position
+    // (refusée) et à relancer MQTT (refusé par le broker).
+    private val finDeSession = Observer<Boolean> { expiree -> if (expiree) arreterFinDeSession() }
 
     // Retour du réseau → reconnexion MQTT immédiate (le service vit même app fermée).
     private val surveillanceReseau = object : ConnectivityManager.NetworkCallback() {
@@ -81,10 +91,14 @@ class InterventionService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "Surveillance du réseau impossible", e)
         }
+        // Nouvelle session : l'avis de fin de la précédente n'a plus lieu d'être.
+        NotificationManagerCompat.from(this).cancel(NOTIF_FIN_SESSION_ID)
+        // Déjà expirée (signal non encore traité par l'écran) : arrêt immédiat.
+        SessionManager.expiree.observeForever(finDeSession)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (!auPremierPlan) return START_NOT_STICKY
+        if (!auPremierPlan || sessionTerminee) return START_NOT_STICKY
         connecterTempsReel()
         if (intent?.hasExtra(EXTRA_EN_INTERVENTION) == true) {
             configurerGps(intent.getBooleanExtra(EXTRA_EN_INTERVENTION, false))
@@ -176,9 +190,44 @@ class InterventionService : Service() {
         }
     }
 
+    /**
+     * Arrête le suivi : GPS, temps réel, service. Le jeton reste en place : MainActivity
+     * ferme la session complète (et affiche la connexion) à la réouverture. Si l'écran ne
+     * l'a pas déjà fait, une notification remplace « Vous êtes en service ».
+     */
+    private fun arreterFinDeSession() {
+        if (sessionTerminee) return
+        sessionTerminee = true
+        locationCallback?.let { fused.removeLocationUpdates(it) }
+        locationCallback = null
+        MqttManager.deconnecter()
+        if (tokenManager.isLoggedIn()) notifierFinDeSession()
+        stopSelf()
+    }
+
+    private fun notifierFinDeSession() {
+        val pending = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notif = NotificationCompat.Builder(this, CANAL_SERVICE)
+            .setSmallIcon(R.drawable.shield)
+            .setColor(ContextCompat.getColor(this, R.color.primary))
+            .setContentTitle(getString(R.string.fin_session_titre))
+            .setContentText(getString(R.string.session_expiree))
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        // Sans la permission POST_NOTIFICATIONS (Android 13+), rien n'est affiché.
+        try {
+            NotificationManagerCompat.from(this).notify(NOTIF_FIN_SESSION_ID, notif)
+        } catch (_: SecurityException) { }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         if (auPremierPlan) {
+            SessionManager.expiree.removeObserver(finDeSession)
             try {
                 getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(surveillanceReseau)
             } catch (_: Exception) { /* jamais enregistré */ }
@@ -209,6 +258,8 @@ class InterventionService : Service() {
         private const val TAG = "InterventionService"
         private const val CANAL_SERVICE = "secouriste_service"
         private const val NOTIF_ID = 42
+        /** Avis « Vous ne recevez plus d'alertes », retiré quand l'écran ferme la session. */
+        const val NOTIF_FIN_SESSION_ID = 43
         private const val EXTRA_EN_INTERVENTION = "en_intervention"
 
         fun permissionLocalisation(context: Context): Boolean =

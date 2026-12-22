@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
@@ -211,6 +212,8 @@ class MainActivity : AppCompatActivity() {
     private fun fermerSession() {
         DisponibiliteState.reinitialiser()
         InterventionService.arreter(this)
+        // L'écran de connexion et son message remplacent l'avis du service, s'il est déjà affiché.
+        NotificationManagerCompat.from(this).cancel(InterventionService.NOTIF_FIN_SESSION_ID)
         MqttManager.deconnecter()
         tokenManager.clear()
         startActivity(Intent(this, LoginActivity::class.java)
