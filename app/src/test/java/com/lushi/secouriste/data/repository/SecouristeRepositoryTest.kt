@@ -93,4 +93,26 @@ class SecouristeRepositoryTest {
 
         assertEquals("Le serveur met trop de temps à répondre. Réessayez.", (r as AuthResult.Error).message)
     }
+
+    @Test
+    fun `cloture sans reponse - verifier avant de reessayer`() = runTest {
+        coEvery { api.majStatut(any(), any(), any()) } throws SocketTimeoutException()
+        val erreur = repo.majStatut("id", "cloture") as AuthResult.Error
+        assertEquals("Problème réseau. Clôture non confirmée. Vérifiez le statut avant de réessayer.", erreur.message)
+    }
+
+    @Test
+    fun `rapport sans reponse - distinguer le rapport de la cloture`() = runTest {
+        coEvery { api.envoyerRapport(any(), any(), any(), null) } throws java.io.IOException()
+        val erreur = repo.envoyerRapport("id", "Test", null) as AuthResult.Error
+        assertEquals("Envoi du rapport non confirmé. Vérifiez votre connexion et réessayez l’envoi.", erreur.message)
+    }
+
+    @Test
+    fun `cloture refusee - conserver la raison du serveur`() = runTest {
+        coEvery { api.majStatut(any(), any(), any()) } returns
+            erreur(409, """{"success":false,"message":"Intervention déjà clôturée"}""")
+        val erreur = repo.majStatut("id", "cloture") as AuthResult.Error
+        assertEquals("Intervention déjà clôturée", erreur.message)
+    }
 }

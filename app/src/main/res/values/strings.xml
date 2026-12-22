@@ -63,7 +63,8 @@
     <string name="arret_suivi_etat_inconnu">Impossible de vérifier si vous avez une intervention en cours. Si c\'est le cas, le citoyen ne pourra plus suivre votre position.</string>
     <string name="se_deconnecter">Se déconnecter</string>
     <string name="rester_connecte">Rester connecté</string>
-    <string name="hors_service_titre">Passer hors service ?</string>
+    <string name="hors_service_titre">Vous êtes encore en service</string>
+    <string name="hors_service_confirmation">%1$s Confirmez-vous le passage hors service ?</string>
     <string name="passer_hors_service">Passer hors service</string>
     <string name="rester_en_service">Rester en service</string>
 

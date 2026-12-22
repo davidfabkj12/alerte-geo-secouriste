@@ -299,7 +299,8 @@ class InterventionsFragment : Fragment() {
                 is AuthResult.Error -> {
                     // Fragment détaché pendant l'appel : requireContext() planterait.
                     _binding ?: return@launch
-                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
+                    val duree = if (statut == "cloture") Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+                    Toast.makeText(requireContext(), r.message, duree).show()
                     if (statut == "en_cours") charger()
                 }
             }

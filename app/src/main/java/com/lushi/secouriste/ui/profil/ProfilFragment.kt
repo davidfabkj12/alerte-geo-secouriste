@@ -115,7 +115,7 @@ class ProfilFragment : Fragment() {
             retablirInterrupteur()
             accueil.confirmerAction(
                 accueil.getString(R.string.hors_service_titre),
-                accueil.getString(confirmation.message),
+                accueil.getString(R.string.hors_service_confirmation, accueil.getString(confirmation.message)),
                 accueil.getString(R.string.passer_hors_service),
                 R.string.rester_en_service
             ) { changerDisponibilite(accueil, false) }

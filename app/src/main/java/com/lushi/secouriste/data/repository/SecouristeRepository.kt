@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 
 class SecouristeRepository(
     private val apiService: ApiService,
@@ -43,7 +44,11 @@ class SecouristeRepository(
         }
     }
 
-    suspend fun majStatut(id: String, statut: String): AuthResult<Unit> = appel { token ->
+    suspend fun majStatut(id: String, statut: String): AuthResult<Unit> = appel(
+        erreurReseau = if (statut == "cloture") {
+            "Problème réseau. Clôture non confirmée. Vérifiez le statut avant de réessayer."
+        } else null
+    ) { token ->
         val r = apiService.majStatut(token, id, StatutRequest(statut))
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
         else AuthResult.Error(messageServeur(r, "Mise à jour impossible"))
@@ -118,7 +123,9 @@ class SecouristeRepository(
     }
 
     /** Dépose le rapport d'intervention (texte et/ou PDF déjà préparé en MultipartBody.Part). */
-    suspend fun envoyerRapport(id: String, texte: String, fichier: MultipartBody.Part?): AuthResult<Unit> = appel { token ->
+    suspend fun envoyerRapport(id: String, texte: String, fichier: MultipartBody.Part?): AuthResult<Unit> = appel(
+        erreurReseau = "Envoi du rapport non confirmé. Vérifiez votre connexion et réessayez l’envoi."
+    ) { token ->
         val texteBody = texte.toRequestBody("text/plain".toMediaTypeOrNull())
         val r = apiService.envoyerRapport(token, id, texteBody, fichier)
         if (r.isSuccessful && r.body()?.success == true) AuthResult.Success(Unit)
@@ -133,10 +140,16 @@ class SecouristeRepository(
         else AuthResult.Error("PDF indisponible")  // corps binaire : pas de message JSON
     }
 
-    private suspend fun <T> appel(bloc: suspend (token: String) -> AuthResult<T>): AuthResult<T> {
+    private suspend fun <T> appel(
+        erreurReseau: String? = null,
+        bloc: suspend (token: String) -> AuthResult<T>
+    ): AuthResult<T> {
         return try {
             val token = bearer() ?: return AuthResult.Error("Session expirée, reconnectez-vous")
             bloc(token)
+        } catch (e: IOException) {
+            // Sans réponse, le serveur peut déjà avoir enregistré la demande.
+            AuthResult.Error(erreurReseau ?: messageReseau(e))
         } catch (e: Exception) {
             AuthResult.Error(messageReseau(e))
         }
