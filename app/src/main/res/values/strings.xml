@@ -126,6 +126,7 @@
     <string name="disparition_lieu">%1$s · %2$s</string>
     <!-- Motif SimpleDateFormat de la date de disparition, à adapter dans chaque traduction. -->
     <string name="disparition_format_date">dd/MM/yyyy \'à\' HH:mm</string>
+    <string name="disparition_date">Disparition · %1$s</string>
     <string name="disparition_verification">Vérification de la fiche…</string>
     <string name="disparition_portrait">Portrait de %1$s</string>
     <string name="disparition_portrait_indisponible">Portrait indisponible</string>
