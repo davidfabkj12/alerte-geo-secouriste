@@ -59,6 +59,8 @@ class DetailInterventionActivity : AppCompatActivity() {
 
     // Feuille de rapport en cours (clôture)
     private var sheetBinding: SheetRapportBinding? = null
+    // Ouvert par « Clôturer » dans la liste : la feuille s'ouvre au premier chargement.
+    private var ouvrirRapport = false
     private var pdfUri: Uri? = null
 
     private val pdfPicker = registerForActivityResult(
@@ -90,6 +92,8 @@ class DetailInterventionActivity : AppCompatActivity() {
 
         alerteId = intent.getStringExtra(EXTRA_ALERTE_ID)
         lectureSeule = intent.getBooleanExtra(EXTRA_LECTURE_SEULE, false)
+        // Pas après une recréation (rotation) : la feuille a pu être fermée volontairement.
+        ouvrirRapport = savedInstanceState == null && intent.getBooleanExtra(EXTRA_OUVRIR_RAPPORT, false)
 
         binding.mapView.setTileSource(TileSourceFactory.MAPNIK)
         binding.mapView.setMultiTouchControls(true)
@@ -105,7 +109,12 @@ class DetailInterventionActivity : AppCompatActivity() {
         val id = alerteId ?: return finish()
         lifecycleScope.launch {
             when (val r = repository.getAlerte(id)) {
-                is AuthResult.Success -> afficher(r.data)
+                is AuthResult.Success -> {
+                    afficher(r.data)
+                    // Seulement si l'intervention est toujours en cours.
+                    if (ouvrirRapport && binding.btnCloturer.visibility == View.VISIBLE) ouvrirFeuilleRapport()
+                    ouvrirRapport = false
+                }
                 is AuthResult.Error -> {
                     Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
                     finish()
@@ -424,5 +433,6 @@ class DetailInterventionActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_ALERTE_ID = "alerte_id"
         const val EXTRA_LECTURE_SEULE = "lecture_seule"
+        const val EXTRA_OUVRIR_RAPPORT = "ouvrir_rapport"
     }
 }

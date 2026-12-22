@@ -14,6 +14,7 @@ import com.lushi.secouriste.util.afficherProchainStatut
 class InterventionAdapter(
     private val onAppeler: (String?) -> Unit,
     private val onStatut: (Intervention, String) -> Unit,
+    private val onCloturer: (Intervention) -> Unit,
     private val onOuvrir: (Intervention) -> Unit
 ) : RecyclerView.Adapter<InterventionAdapter.VH>() {
 
@@ -76,7 +77,8 @@ class InterventionAdapter(
         }
 
         b.btnCloturer.visibility = if (StatutUi.enIntervention(item.statut)) View.VISIBLE else View.GONE
-        b.btnCloturer.setOnClickListener { onStatut(item, "cloture") }
+        // Comme dans le détail : la clôture passe par la feuille de rapport (facultatif).
+        b.btnCloturer.setOnClickListener { onCloturer(item) }
         b.btnAnnuler.setOnClickListener { onStatut(item, "annulee") }
         b.root.setOnClickListener { onOuvrir(item) }
     }

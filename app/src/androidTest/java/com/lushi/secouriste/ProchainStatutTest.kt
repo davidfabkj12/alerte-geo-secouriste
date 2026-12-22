@@ -17,7 +17,7 @@ class ProchainStatutTest {
             val contexte = ContextThemeWrapper(
                 instrumentation.targetContext, instrumentation.targetContext.applicationInfo.theme
             )
-            val adapter = InterventionAdapter({}, { _, _ -> }, {})
+            val adapter = InterventionAdapter({}, { _, _ -> }, {}, {})
             // Même vue réutilisée : la description d'un statut ne doit pas rester sur le suivant.
             val ligne = adapter.onCreateViewHolder(FrameLayout(contexte), 0)
             for ((statut, texte, description) in listOf(
