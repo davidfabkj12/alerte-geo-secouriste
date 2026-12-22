@@ -39,7 +39,7 @@
         app:hintTextColor="@color/primary"
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
-        <com.google.android.material.textfield.TextInputEditText
+        <com.lushi.secouriste.ui.ChampSaisie
             android:id="@+id/et_rapport"
             android:layout_width="match_parent"
             android:layout_height="120dp"

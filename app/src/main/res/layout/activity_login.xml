@@ -64,7 +64,7 @@
                     app:startIconTint="@color/text_secondary"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
-                    <com.google.android.material.textfield.TextInputEditText
+                    <com.lushi.secouriste.ui.ChampSaisie
                         android:id="@+id/et_email"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -82,7 +82,7 @@
                     app:passwordToggleEnabled="true"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
 
-                    <com.google.android.material.textfield.TextInputEditText
+                    <com.lushi.secouriste.ui.ChampSaisie
                         android:id="@+id/et_password"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
