@@ -114,7 +114,8 @@ class DisparitionsFragment : Fragment(R.layout.fragment_disparitions) {
                 contenu.ligne(f.identite(resources), true)
                 contenu.ligne(getString(R.string.disparition_lieu, f.ville, f.dernier_lieu))
                 val date = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSX", Locale.US).parse(f.disparition_at)
-                contenu.ligne(SimpleDateFormat(getString(R.string.disparition_format_date), Locale.getDefault()).format(date!!))
+                contenu.ligne(getString(R.string.disparition_date,
+                    SimpleDateFormat(getString(R.string.disparition_format_date), Locale.getDefault()).format(date!!)))
                 contenu.ligne(f.signalement)
                 val portrait = ImageView(ctx).apply {
                     contentDescription = getString(R.string.disparition_portrait, f.prenom)
