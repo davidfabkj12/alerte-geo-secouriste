@@ -1,5 +1,6 @@
 package com.lushi.secouriste
 
+import com.lushi.secouriste.ui.disparitions.SuiviDisparitions
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -59,6 +60,7 @@ class InterventionService : Service() {
     private lateinit var tokenManager: TokenManager
     private var modeIntervention: Boolean? = null
     private var auPremierPlan = false
+    private val disparitions by lazy { SuiviDisparitions(applicationContext, scope, tokenManager) }
     private var sessionTerminee = false
 
     // Session expirée ou compte suspendu (401 sur une requête authentifiée). MainActivity,
@@ -98,6 +100,11 @@ class InterventionService : Service() {
         // Le broker ferme la connexion d'un compte suspendu dès qu'il recharge ses comptes.
         // Une requête authentifiée le confirme aussitôt (401, puis finDeSession), sans
         // attendre le prochain envoi de position (jusqu'à 1 min hors intervention).
+        MqttManager.surDisparition = { evenement ->
+            if (!sessionTerminee && (evenement.retrait || modeIntervention != true)) {
+                disparitions.recevoir(evenement)
+            }
+        }
         MqttManager.surCoupure = { scope.launch { repository.monProfil() } }
     }
 
@@ -172,6 +179,7 @@ class InterventionService : Service() {
         if (!permissionLocalisation(this)) return
         locationCallback?.let { fused.removeLocationUpdates(it) }
         modeIntervention = enIntervention
+        if (enIntervention) disparitions.arreter()
 
         val requete = if (enIntervention) {
             LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 8_000L)
@@ -231,6 +239,8 @@ class InterventionService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         if (auPremierPlan) {
+            MqttManager.surDisparition = null
+            disparitions.arreter()
             MqttManager.surCoupure = null
             SessionManager.expiree.removeObserver(finDeSession)
             try {

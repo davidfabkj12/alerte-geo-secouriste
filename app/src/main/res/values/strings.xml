@@ -105,4 +105,36 @@
     <string name="position_ancienne">Position d\'il y a %1$d min</string>
     <string name="position_conseil_proposition">Appelez la victime après avoir accepté, pour la situer.</string>
     <string name="position_conseil_detail">Appelez la victime pour la situer.</string>
+    <string name="disparitions">Disparitions</string>
+    <string name="secteur_disparitions">Selon votre dernière position transmise pendant le service</string>
+    <string name="actualiser_disparitions">Actualiser les signalements</string>
+    <string name="disparitions_hors_service">Hors service. Passez en service depuis Profil pour consulter les signalements.</string>
+    <string name="disparitions_recherche">Recherche des signalements dans votre secteur…</string>
+    <string name="disparitions_aucune">Aucun signalement actif dans votre secteur.</string>
+    <string name="disparitions_en_cours">Signalements en cours · %1$d</string>
+    <string name="disparitions_acces_refuse">Accès indisponible. Vérifiez votre service, votre position et votre secteur.</string>
+    <string name="disparitions_chargement_impossible">Chargement impossible. Vérifiez la connexion puis actualisez.</string>
+    <string name="disparition_notification_titre">Disparition dans votre secteur</string>
+    <string name="disparition_non_verifiee">Signalement non encore vérifié</string>
+    <string name="disparition_validee">Signalement validé</string>
+    <string name="disparition_indisponible">Fiche indisponible</string>
+    <plurals name="disparition_identite">
+        <item quantity="one">%1$s · %2$d an</item>
+        <item quantity="many">%1$s · %2$d ans</item>
+        <item quantity="other">%1$s · %2$d ans</item>
+    </plurals>
+    <string name="disparition_lieu">%1$s · %2$s</string>
+    <!-- Motif SimpleDateFormat de la date de disparition, à adapter dans chaque traduction. -->
+    <string name="disparition_format_date">dd/MM/yyyy \'à\' HH:mm</string>
+    <string name="disparition_verification">Vérification de la fiche…</string>
+    <string name="disparition_portrait">Portrait de %1$s</string>
+    <string name="disparition_portrait_indisponible">Portrait indisponible</string>
+    <string name="disparition_mise_en_garde">Ne versez jamais d’argent à un inconnu.</string>
+    <string name="disparition_contact_urgences">Urgences</string>
+    <string name="disparition_contact_famille">Famille</string>
+    <string name="disparition_contact_organisation">Organisation</string>
+    <string name="disparition_appeler">Appeler · %1$s · %2$s</string>
+    <string name="disparition_fiche_indisponible">Fiche indisponible. Fermez puis actualisez la liste.</string>
+    <string name="telephone_indisponible">Téléphone indisponible</string>
+    <string name="fermer">Fermer</string>
 </resources>

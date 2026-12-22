@@ -7,6 +7,8 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.lushi.secouriste.ui.disparitions.EvenementDisparition
 import com.lushi.secouriste.BuildConfig
 import com.lushi.secouriste.data.model.MqttIdentifiants
 import com.lushi.secouriste.data.model.NotificationSecouriste
@@ -36,6 +38,10 @@ object MqttManager {
     private const val DELAI_RELANCE_MAX_MS = 60_000L
 
     private val gson = Gson()
+
+    // Le service est le seul consommateur des disparitions. Ne jamais écraser
+    // une proposition SOS encore en attente dans le LiveData des interventions.
+    var surDisparition: ((EvenementDisparition) -> Unit)? = null
 
     private var client: MqttAsyncClient? = null
     private var userId: String? = null
@@ -117,7 +123,15 @@ object MqttManager {
             override fun messageArrived(topic: String?, message: MqttMessage?) {
                 val charge = message?.payload?.toString(Charsets.UTF_8) ?: return
                 try {
-                    val notif = gson.fromJson(charge, NotificationSecouriste::class.java)
+                    val objet = gson.fromJson(charge, JsonObject::class.java) ?: return
+                    if (objet.has("disparition_id")) {
+                        val evenement = EvenementDisparition.lire(objet) ?: return
+                        fermetures.post {
+                            if (client === nouveau && topic == topic(uid)) surDisparition?.invoke(evenement)
+                        }
+                        return
+                    }
+                    val notif = gson.fromJson(objet, NotificationSecouriste::class.java)
                     if (notif != null) {
                         // Repère de mesure (test C, bout en bout) : horodatage de
                         // l'appareil à la réception de la proposition. Lu par adb logcat
