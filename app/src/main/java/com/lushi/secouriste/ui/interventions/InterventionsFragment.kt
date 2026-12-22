@@ -48,6 +48,7 @@ class InterventionsFragment : Fragment() {
     private val adapter = InterventionAdapter(
         onAppeler = { tel -> requireContext().appeler(tel) },
         onStatut = { intervention, statut -> majStatut(intervention, statut) },
+        onCloturer = { intervention -> ouvrirDetail(intervention.id, rapport = true) },
         onOuvrir = { intervention -> ouvrirDetail(intervention.id) }
     )
 
@@ -225,9 +226,10 @@ class InterventionsFragment : Fragment() {
         }
     }
 
-    private fun ouvrirDetail(id: String) {
+    private fun ouvrirDetail(id: String, rapport: Boolean = false) {
         startActivity(Intent(requireContext(), DetailInterventionActivity::class.java)
-            .putExtra(DetailInterventionActivity.EXTRA_ALERTE_ID, id))
+            .putExtra(DetailInterventionActivity.EXTRA_ALERTE_ID, id)
+            .putExtra(DetailInterventionActivity.EXTRA_OUVRIR_RAPPORT, rapport))
     }
 
     private fun charger() {
@@ -299,8 +301,7 @@ class InterventionsFragment : Fragment() {
                 is AuthResult.Error -> {
                     // Fragment détaché pendant l'appel : requireContext() planterait.
                     _binding ?: return@launch
-                    val duree = if (statut == "cloture") Toast.LENGTH_LONG else Toast.LENGTH_SHORT
-                    Toast.makeText(requireContext(), r.message, duree).show()
+                    Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
                     if (statut == "en_cours") charger()
                 }
             }
