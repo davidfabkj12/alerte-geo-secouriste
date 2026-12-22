@@ -356,7 +356,7 @@ class DetailInterventionActivity : AppCompatActivity() {
                         sheet.findViewById<View>(R.id.progress_rapport)?.visibility = View.GONE
                         // Réactiver le bouton : sinon impossible de réessayer sans rouvrir la feuille.
                         sheetBinding?.btnCloturerSheet?.isEnabled = true
-                        Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_LONG).show()
                         return@launch
                     }
                 }
@@ -372,7 +372,7 @@ class DetailInterventionActivity : AppCompatActivity() {
                 is AuthResult.Error -> {
                     sheet.findViewById<View>(R.id.progress_rapport)?.visibility = View.GONE
                     sheetBinding?.btnCloturerSheet?.isEnabled = true
-                    Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@DetailInterventionActivity, r.message, Toast.LENGTH_LONG).show()
                 }
             }
         }
