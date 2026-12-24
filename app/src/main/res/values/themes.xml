@@ -10,10 +10,10 @@
         <item name="android:windowBackground">@color/background</item>
     </style>
 
-    <!-- Ecran de demarrage (logo bouclier) — API 21+ via core-splashscreen. -->
+    <!-- Écran de démarrage (signature Lushisure) — API 21+ via core-splashscreen. -->
     <style name="Theme.Secouriste.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/surface</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo</item>
+        <item name="windowSplashScreenBackground">@color/refonte_nuit</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_lushisure</item>
         <item name="postSplashScreenTheme">@style/Theme.Secouriste</item>
     </style>
 </resources>

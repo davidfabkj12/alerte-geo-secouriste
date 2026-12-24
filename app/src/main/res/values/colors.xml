@@ -46,4 +46,8 @@
     <!-- Indicateur MQTT -->
     <color name="mqtt_connected">#27AE60</color>
     <color name="mqtt_disconnected">#E74C3C</color>
+
+    <!-- Identité Lushisure, commune aux deux applications -->
+    <color name="refonte_nuit">#102C3F</color>
+    <color name="refonte_menthe">#9CF1D7</color>
 </resources>

@@ -1,15 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Bouclier blanc avec croix de secours ajouree (le fond vert apparait dans la
-         croix). fillType evenOdd : interieur du bouclier = blanc, croix = decoupe.
-         Sert aussi d'icone monochrome (silhouette ajouree). -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M54,26 L80,35 L80,54 C80,69 69,79 54,85 C39,79 28,69 28,54 L28,35 Z
-                          M50,40 L58,40 L58,48 L66,48 L66,56 L58,56 L58,64 L50,64 L50,56 L42,56 L42,48 L50,48 Z" />
+    <!-- Tracé de refonte_signature, agrandi deux fois et centré : il tient dans le disque
+         de 66 dp que tous les lanceurs affichent. Sert aussi d'icône monochrome. -->
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:strokeColor="@color/refonte_menthe"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="3"
+            android:pathData="M5,18 H12 L16,8 L21,28 L25,18 H31" />
+    </group>
 </vector>
