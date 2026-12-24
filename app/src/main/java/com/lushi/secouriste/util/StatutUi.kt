@@ -86,11 +86,14 @@ object StatutUi {
     fun enIntervention(statut: String): Boolean =
         statut == "en_cours" || statut == "en_route" || statut == "sur_place"
 
+    /** Arrivé sur place, il ne reste qu'à clôturer : c'est alors l'action principale. */
+    fun aCloturer(statut: String): Boolean = statut == "sur_place"
+
     /** Statut suivant (valeur, libellé du bouton) pour faire avancer l'intervention, ou null. */
     fun prochainStatut(statut: String, attribuee: Boolean): Pair<String, String>? = when (statut) {
         "en_attente" -> "en_cours" to (if (attribuee) "Démarrer" else "Prendre en charge")
-        "en_cours"   -> "en_route" to "En route"
-        "en_route"   -> "sur_place" to "Sur place"
+        "en_cours"   -> "en_route" to "Me déclarer en route"
+        "en_route"   -> "sur_place" to "Me déclarer sur place"
         else         -> null
     }
 }

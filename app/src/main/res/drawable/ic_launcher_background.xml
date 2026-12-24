@@ -4,8 +4,8 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Fond plein vert/sarcelle (identite secouriste). -->
+    <!-- Couleurs inverses de l'application citoyenne, pour les distinguer sur un même téléphone. -->
     <path
-        android:fillColor="#0E7C66"
+        android:fillColor="@color/refonte_nuit"
         android:pathData="M0,0h108v108h-108z" />
 </vector>

@@ -12,7 +12,7 @@ class ProfilTest {
     fun interrupteurDeDisponibiliteNomme() {
         // Le titre est un texte voisin : sans description, TalkBack ne lit que « OUI. Bouton ».
         val interrupteur = elements(
-            "src/main/res/layout/fragment_profil.xml",
+            "src/main/res/layout/fragment_interventions.xml",
             "com.google.android.material.materialswitch.MaterialSwitch"
         ).single { it.getAttribute("android:id") == "@+id/switch_dispo" }
         assertEquals("@string/disponible", interrupteur.getAttribute("android:contentDescription"))

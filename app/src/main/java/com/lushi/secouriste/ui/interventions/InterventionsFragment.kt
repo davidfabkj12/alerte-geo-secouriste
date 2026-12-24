@@ -7,7 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.content.ContextCompat
+import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -24,18 +24,21 @@ import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.FragmentInterventionsBinding
 import com.lushi.secouriste.ui.InterventionAdapter
 import com.lushi.secouriste.util.DisponibiliteState
+import com.lushi.secouriste.util.QualitePosition
 import com.lushi.secouriste.util.StatutUi
 import com.lushi.secouriste.util.BlocageNotifications
 import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.suivrePosition
-import kotlinx.coroutines.Job
 import com.lushi.secouriste.util.blocageNotifications
 import com.lushi.secouriste.util.intentDetailsApplication
 import com.lushi.secouriste.util.intentReglagesNotifications
 import com.lushi.secouriste.util.appeler
+import com.lushi.secouriste.util.confirmationArretSuivi
 import com.lushi.secouriste.util.confirmerAction
 import com.lushi.secouriste.util.confirmerStatut
 import com.lushi.secouriste.util.signalerStatutEnregistre
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class InterventionsFragment : Fragment() {
@@ -75,6 +78,24 @@ class InterventionsFragment : Fragment() {
         binding.rvInterventions.layoutManager = LinearLayoutManager(requireContext())
         binding.rvInterventions.adapter = adapter
 
+        // Disponibilité : reflète l'état partagé (qui peut changer après coup, quand
+        // MainActivity a lu l'état serveur) et pilote le suivi GPS via MainActivity.
+        // Sans état restauré par Android : il relancerait une demande au retour sur l'onglet.
+        binding.switchDispo.isSaveEnabled = false
+        binding.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
+        DisponibiliteState.enService.observe(viewLifecycleOwner) { actif ->
+            binding.tvAideDispo.setText(if (actif) R.string.disponible_aide else R.string.hors_service_aide)
+            binding.tvService.setText(if (actif) R.string.en_service else R.string.hors_service)
+            if (binding.switchDispo.isChecked != actif) binding.switchDispo.isChecked = actif
+            majInjoignable()
+        }
+        binding.switchDispo.setOnCheckedChangeListener { _, checked ->
+            // Changement venu de l'état partagé (observer ci-dessus) : rien à envoyer.
+            if (checked == DisponibiliteState.enService.value) return@setOnCheckedChangeListener
+            val accueil = requireActivity() as AppCompatActivity
+            if (checked) changerDisponibilite(accueil, true) else demanderHorsService(accueil)
+        }
+
         binding.btnPrendreEnCharge.setOnClickListener {
             val id = nouvelleAlerteId ?: return@setOnClickListener
             requireContext().confirmerStatut("en_cours") { accepter(id) }
@@ -87,12 +108,91 @@ class InterventionsFragment : Fragment() {
                 "Décliner"
             ) { decliner(id) }
         }
-        // Voir la nouvelle alerte sur la carte avant de décider.
-        binding.cardNouvelle.setOnClickListener {
+        binding.btnVoirCarte.setOnClickListener {
             nouvelleAlerteId?.let { ouvrirDetail(it) }
         }
 
         setupObservers()
+    }
+
+    /** Va au bout même si l'onglet change : le secouriste compte sur l'état demandé. */
+    private fun changerDisponibilite(accueil: AppCompatActivity, actif: Boolean) {
+        // Un seul changement à la fois, sans quoi deux réponses pourraient se croiser.
+        _binding?.switchDispo?.isEnabled = false
+        accueil.lifecycleScope.launch {
+            val erreur = DisponibiliteState.demander(repository, actif, actuelle = !actif)
+            if (erreur != null) Toast.makeText(accueil, erreur, Toast.LENGTH_LONG).show()
+            retablirInterrupteur()
+        }
+    }
+
+    private var verificationHorsService: Job? = null
+
+    private fun demanderHorsService(accueil: AppCompatActivity) {
+        // Le suivi reste actif tant que le passage hors service n'est pas confirmé.
+        binding.switchDispo.isChecked = true
+        // Éviter les doubles demandes sans faire annoncer « désactivé » par TalkBack.
+        if (verificationHorsService?.isActive == true) return
+        verificationHorsService = accueil.lifecycleScope.launch {
+            val confirmation = repository.confirmationArretSuivi {
+                _binding?.tvVerificationDispo?.setText(R.string.verification_en_cours)
+            }
+            _binding?.tvVerificationDispo?.text = null
+            if (accueil.isFinishing) return@launch // session expirée pendant la vérification
+            if (confirmation == null) {
+                changerDisponibilite(accueil, false)
+                return@launch
+            }
+            // Toujours en service tant que le secouriste n'a pas confirmé.
+            retablirInterrupteur()
+            accueil.confirmerAction(
+                accueil.getString(R.string.hors_service_titre),
+                accueil.getString(R.string.hors_service_confirmation, accueil.getString(confirmation.message)),
+                accueil.getString(R.string.passer_hors_service),
+                R.string.rester_en_service
+            ) { changerDisponibilite(accueil, false) }
+        }
+    }
+
+    private fun retablirInterrupteur() {
+        val b = _binding ?: return
+        b.switchDispo.isEnabled = true
+        b.switchDispo.isChecked = DisponibiliteState.enService.value ?: false
+    }
+
+    private var attenteConnexion: Job? = null
+
+    /**
+     * Le secouriste n'est prévenu que si la coupure le prive des alertes, et si elle dure :
+     * la connexion met quelques secondes à s'établir, et se rétablit souvent seule.
+     */
+    private fun majInjoignable() {
+        val injoignable = DisponibiliteState.enService.value == true && MqttManager.connecte.value != true
+        if (!injoignable) {
+            attenteConnexion?.cancel()
+            attenteConnexion = null
+            afficherInjoignable(false)
+        } else if (attenteConnexion == null) {
+            attenteConnexion = viewLifecycleOwner.lifecycleScope.launch {
+                delay(DELAI_INJOIGNABLE_MS)
+                afficherInjoignable(true)
+            }
+        }
+    }
+
+    /** L'avertissement remplace l'aide, qui annonce au contraire que les alertes arrivent. */
+    private fun afficherInjoignable(injoignable: Boolean) {
+        binding.tvInjoignable.visibility = if (injoignable) View.VISIBLE else View.GONE
+        binding.tvAideDispo.visibility = if (injoignable) View.GONE else View.VISIBLE
+    }
+
+    // Interventions en cours ; null tant que le serveur n'a pas répondu.
+    private var nombreEnCours: Int? = null
+
+    /** « Aucune intervention » serait trompeur sous une alerte qui attend une réponse. */
+    private fun majVide() {
+        val vide = nombreEnCours == 0 && nouvelleAlerteId == null
+        binding.tvVide.visibility = if (vide) View.VISIBLE else View.GONE
     }
 
     /** Accepte la proposition (audit), puis démarre l'intervention (statut en_cours). */
@@ -133,27 +233,36 @@ class InterventionsFragment : Fragment() {
         suiviAge?.cancel()
         binding.cardNouvelle.visibility = View.GONE
         nouvelleAlerteId = null
+        majVide()
     }
 
     /**
      * Mention affichée quand la proposition n'est pas neuve : d'autres secouristes
      * ont été sollicités avant (ils ont décliné, ou leur proposition a expiré).
      */
-    private fun libelleRefus(refus: Int?): String = when {
-        refus == null || refus <= 0 -> ""
-        refus == 1 -> "\nDéjà proposée à 1 autre secouriste avant vous"
-        else -> "\nDéjà proposée à $refus autres secouristes avant vous"
+    private fun libelleRefus(refus: Int?): String? = when {
+        refus == null || refus <= 0 -> null
+        refus == 1 -> "Déjà proposée à 1 autre secouriste avant vous"
+        else -> "Déjà proposée à $refus autres secouristes avant vous"
     }
 
     private var suiviAge: Job? = null
 
-    private fun afficherProposition(resume: String, precisionM: Double?, positionAt: String?) {
+    private fun afficherProposition(
+        type: String, distanceM: Int?, refus: Int?, precisionM: Double?, positionAt: String?
+    ) {
+        binding.ivNouvelleType.setImageResource(StatutUi.iconeType(type))
+        binding.tvNouvelleResume.text =
+            StatutUi.libelleType(type) + (distanceM?.let { " à ${QualitePosition.distanceLisible(it)}" } ?: "")
         suiviAge?.cancel()
         suiviAge = viewLifecycleOwner.suivrePosition(precisionM, positionAt) { qualite ->
             val conseil = requireContext().avertissementPosition(qualite, R.string.position_conseil_proposition)
-            binding.tvNouvelleDetail.text = if (conseil == null) resume else "$resume\n$conseil"
+            val details = listOfNotNull(libelleRefus(refus), conseil)
+            binding.tvNouvelleDetail.text = details.joinToString("\n")
+            binding.tvNouvelleDetail.visibility = if (details.isEmpty()) View.GONE else View.VISIBLE
         }
         binding.cardNouvelle.visibility = View.VISIBLE
+        majVide()
     }
 
     override fun onResume() {
@@ -183,10 +292,7 @@ class InterventionsFragment : Fragment() {
             // Après une coupure, relire les affectations sans renvoyer de décision.
             if (connecte && deconnecte) charger()
             deconnecte = !connecte
-            val couleur = if (connecte) R.color.mqtt_connected else R.color.mqtt_disconnected
-            binding.mqttIndicator.setBackgroundColor(ContextCompat.getColor(requireContext(), couleur))
-            binding.tvMqtt.text =
-                getString(if (connecte) R.string.mqtt_connecte else R.string.mqtt_deconnecte)
+            majInjoignable()
         }
 
         MqttManager.notification.observe(viewLifecycleOwner) { notif ->
@@ -196,10 +302,8 @@ class InterventionsFragment : Fragment() {
                     // Affichage optimiste immédiat depuis le payload MQTT ; charger()
                     // ci-dessous reconcilie via mes-propositions (source de vérité).
                     nouvelleAlerteId = notif.alerte_id
-                    val type = StatutUi.libelleType(notif.type_incident ?: "autre")
-                    val dist = notif.distance_m?.let { " à $it m" } ?: ""
                     afficherProposition(
-                        "$type$dist${libelleRefus(notif.refus_precedents)}",
+                        notif.type_incident ?: "autre", notif.distance_m, notif.refus_precedents,
                         notif.precision_m, notif.position_at
                     )
                     charger()
@@ -234,22 +338,22 @@ class InterventionsFragment : Fragment() {
 
     private fun charger() {
         binding.progress.visibility = View.VISIBLE
-        binding.tvVide.visibility = View.GONE
         lifecycleScope.launch {
             when (val r = repository.mesInterventions()) {
                 is AuthResult.Success -> {
                     _binding ?: return@launch
-                    binding.progress.visibility = View.GONE
+                    binding.progress.visibility = View.INVISIBLE
                     adapter.soumettre(r.data)
                     // GPS précis seulement pendant une intervention (batterie, data).
                     InterventionService.signalerIntervention(
                         requireContext(), r.data.isNotEmpty(), DisponibiliteState.enService.value == true
                     )
-                    binding.tvVide.visibility = if (r.data.isEmpty()) View.VISIBLE else View.GONE
+                    nombreEnCours = r.data.size
+                    majVide()
                 }
                 is AuthResult.Error -> {
                     _binding ?: return@launch
-                    binding.progress.visibility = View.GONE
+                    binding.progress.visibility = View.INVISIBLE
                     Toast.makeText(requireContext(), r.message, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -272,10 +376,8 @@ class InterventionsFragment : Fragment() {
                     masquerCarteNouvelle()
                 } else {
                     nouvelleAlerteId = proposition.alerte_id
-                    val type = StatutUi.libelleType(proposition.type_incident)
-                    val dist = proposition.distance_metres?.let { " à $it m" } ?: ""
                     afficherProposition(
-                        "$type$dist${libelleRefus(proposition.refus_precedents)}",
+                        proposition.type_incident, proposition.distance_metres, proposition.refus_precedents,
                         proposition.precision_m, proposition.position_at
                     )
                 }
@@ -310,6 +412,12 @@ class InterventionsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        attenteConnexion = null // annulée avec la vue
+        nombreEnCours = null
         _binding = null
+    }
+
+    private companion object {
+        const val DELAI_INJOIGNABLE_MS = 10_000L
     }
 }

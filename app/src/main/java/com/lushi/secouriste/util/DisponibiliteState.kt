@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Disponibilité du secouriste, partagée entre l'écran Profil (qui la modifie via le
+ * Disponibilité du secouriste, partagée entre l'accueil (qui la modifie via le
  * switch) et MainActivity (qui démarre / arrête le suivi GPS en conséquence).
  *
  * Hors service tant que MainActivity n'a pas déterminé l'état réel : « en service »

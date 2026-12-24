@@ -26,8 +26,8 @@ import com.lushi.secouriste.data.repository.AuthResult
 import com.lushi.secouriste.data.repository.SecouristeRepository
 import com.lushi.secouriste.databinding.ActivityDetailInterventionBinding
 import com.lushi.secouriste.databinding.SheetRapportBinding
+import com.lushi.secouriste.util.QualitePosition
 import com.lushi.secouriste.util.StatutUi
-import com.lushi.secouriste.util.afficherProchainStatut
 import com.lushi.secouriste.util.appeler
 import com.lushi.secouriste.util.avertissementPosition
 import com.lushi.secouriste.util.suivrePosition
@@ -112,7 +112,7 @@ class DetailInterventionActivity : AppCompatActivity() {
                 is AuthResult.Success -> {
                     afficher(r.data)
                     // Seulement si l'intervention est toujours en cours.
-                    if (ouvrirRapport && binding.btnCloturer.visibility == View.VISIBLE) ouvrirFeuilleRapport()
+                    if (ouvrirRapport && StatutUi.enIntervention(r.data.statut)) ouvrirFeuilleRapport()
                     ouvrirRapport = false
                 }
                 is AuthResult.Error -> {
@@ -143,9 +143,11 @@ class DetailInterventionActivity : AppCompatActivity() {
 
         val nom = listOfNotNull(a.citoyen_prenom, a.citoyen_nom).joinToString(" ").ifBlank { "Citoyen" }
         binding.tvCitoyen.text = nom
-        binding.tvTelephone.text = a.citoyen_telephone ?: "-"
+        binding.tvTelephone.text = a.citoyen_telephone
+        binding.tvTelephone.visibility = if (a.citoyen_telephone.isNullOrBlank()) View.GONE else View.VISIBLE
         suiviAge?.cancel()
-        suiviAge = suivrePosition(a.precision_m, a.position_at) { qualite ->
+        // Une intervention passée n'appelle plus aucune action : ni appel, ni recherche.
+        if (!lectureSeule) suiviAge = suivrePosition(a.precision_m, a.position_at) { qualite ->
             val texte = avertissementPosition(qualite, R.string.position_conseil_detail)
             binding.tvAvertissementPosition.visibility = if (texte != null) View.VISIBLE else View.GONE
             binding.tvAvertissementPosition.text = texte
@@ -182,9 +184,14 @@ class DetailInterventionActivity : AppCompatActivity() {
 
         val proposition = a.statut == "en_attente" && !a.attribuee
         val principal = StatutUi.prochainStatut(a.statut, a.attribuee)
-        if (principal != null) {
+        val aCloturer = StatutUi.aCloturer(a.statut)
+        if (aCloturer) {
             binding.btnPrincipal.visibility = View.VISIBLE
-            binding.btnPrincipal.afficherProchainStatut(principal.first, principal.second)
+            binding.btnPrincipal.setText(R.string.cloturer_intervention)
+            binding.btnPrincipal.setOnClickListener { ouvrirFeuilleRapport() }
+        } else if (principal != null) {
+            binding.btnPrincipal.visibility = View.VISIBLE
+            binding.btnPrincipal.text = principal.second
             binding.btnPrincipal.setOnClickListener {
                 confirmerStatut(principal.first, a.attribuee) {
                     if (proposition) accepter(a) else changerStatut(principal.first, termine = false)
@@ -195,7 +202,7 @@ class DetailInterventionActivity : AppCompatActivity() {
         }
 
         val active = StatutUi.enIntervention(a.statut)
-        binding.btnCloturer.visibility = if (active) View.VISIBLE else View.GONE
+        binding.btnCloturer.visibility = if (active && !aCloturer) View.VISIBLE else View.GONE
         binding.btnAnnuler.visibility = if (active || proposition) View.VISIBLE else View.GONE
         if (proposition) {
             binding.btnAnnuler.text = getString(R.string.decliner)
@@ -270,8 +277,7 @@ class DetailInterventionActivity : AppCompatActivity() {
     }
 
     private fun distanceLisible(metres: Float): String =
-        if (metres < 1000) "à ${metres.toInt()} m du citoyen"
-        else String.format("à %.1f km du citoyen", metres / 1000f)
+        "à ${QualitePosition.distanceLisible(metres.toInt())} du citoyen"
 
     // ── Mode lecture seule (depuis l'historique) : rapport, pas d'actions ──────
 
