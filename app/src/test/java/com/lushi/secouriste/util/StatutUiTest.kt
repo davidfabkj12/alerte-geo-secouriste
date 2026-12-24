@@ -14,6 +14,9 @@ class StatutUiTest {
         check(StatutUi.prochainStatut("en_attente", true) == ("en_cours" to "Démarrer"))
         check(StatutUi.prochainStatut("en_cours", true)?.first == "en_route")
         check(StatutUi.prochainStatut("annulee", true) == null)
+        // Sur place, plus de statut suivant : la clôture prend la place de l'action principale.
+        check(StatutUi.prochainStatut("sur_place", true) == null && StatutUi.aCloturer("sur_place"))
+        check(listOf("en_attente", "en_cours", "en_route", "cloture", "annulee").none(StatutUi::aCloturer))
     }
 
     @Test

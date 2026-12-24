@@ -23,14 +23,18 @@ class ClotureDepuisListeTest {
             )
             val adapter = InterventionAdapter({}, { _, statut -> statuts += statut }, { rapports += it.id }, {})
             val ligne = adapter.onCreateViewHolder(FrameLayout(contexte), 0)
-            adapter.soumettre(listOf(intervention("sur_place")))
-            adapter.onBindViewHolder(ligne, 0)
-            assertEquals(View.VISIBLE, ligne.b.btnCloturer.visibility)
-            assertTrue(ligne.b.btnCloturer.performClick())
+            // En route, la clôture reste secondaire ; sur place, elle devient l'action principale.
+            for (statut in listOf("en_route", "sur_place")) {
+                adapter.soumettre(listOf(intervention(statut)))
+                adapter.onBindViewHolder(ligne, 0)
+                val surPlace = statut == "sur_place"
+                assertEquals(if (surPlace) View.GONE else View.VISIBLE, ligne.b.btnCloturer.visibility)
+                assertTrue((if (surPlace) ligne.b.btnAvancer else ligne.b.btnCloturer).performClick())
+            }
         }
         // Avant : la carte demandait directement le statut « cloture », sans proposer le rapport.
         assertEquals("aucune clôture directe", emptyList<String>(), statuts)
-        assertEquals(listOf("1"), rapports)
+        assertEquals(listOf("1", "1"), rapports)
     }
 
     private fun intervention(statut: String): Intervention = Gson().fromJson(

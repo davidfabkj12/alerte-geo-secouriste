@@ -4,12 +4,15 @@
     <item
         android:id="@+id/nav_interventions"
         android:icon="@drawable/shield"
-        android:title="@string/mes_interventions" />
+        android:title="@string/interventions" />
+
+    <item
+        android:id="@+id/nav_disparitions"
+        android:icon="@drawable/ic_disparition"
+        android:title="@string/disparitions" />
 
     <item
         android:id="@+id/nav_profil"
         android:icon="@drawable/user_24"
         android:title="@string/profil" />
-
-    <item android:id="@+id/nav_disparitions" android:icon="@drawable/ic_disparition" android:title="@string/disparitions" />
 </menu>

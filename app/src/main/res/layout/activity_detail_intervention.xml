@@ -4,18 +4,18 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/background">
+    android:background="@color/surface"
+    android:fitsSystemWindows="true">
 
-    <!-- En-tete -->
+    <!-- En-tête -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@color/primary"
+        android:background="@color/refonte_nuit"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="14dp"
-        android:elevation="4dp">
+        android:paddingVertical="10dp">
 
         <ImageView
             android:id="@+id/btn_retour"
@@ -35,7 +35,8 @@
             android:layout_marginStart="4dp"
             android:text="@string/app_name"
             android:textColor="@color/white"
-            android:textSize="18sp"
+            android:accessibilityHeading="true"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
@@ -45,7 +46,7 @@
             android:background="@drawable/bg_pill_statut"
             android:paddingHorizontal="12dp"
             android:paddingVertical="5dp"
-            android:textSize="11sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -69,7 +70,8 @@
         android:id="@+id/panneau_intervention"
         android:visibility="gone"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="2"
         android:background="@color/surface"
         android:elevation="8dp">
 
@@ -132,7 +134,8 @@
                         android:padding="10dp"
                         android:src="@drawable/user_24"
                         app:tint="@color/primary"
-                        android:contentDescription="@string/coordonnees" />
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -190,21 +193,25 @@
                     app:drawableStartCompat="@drawable/map_pin"
                     app:drawableTint="@color/primary"
                     android:gravity="center_vertical"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:visibility="invisible" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_itineraire"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    style="@style/Widget.Material3.Button.TonalButton"
                     android:minHeight="48dp"
                     android:text="@string/itineraire"
-                    android:textSize="13sp"
+                    android:textSize="14sp"
                     app:icon="@drawable/map_pin"
                     app:iconSize="16dp"
                     app:iconGravity="textStart"
-                    android:backgroundTint="@color/primary"
-                    app:cornerRadius="10dp" />
+                    app:iconTint="@color/primary"
+                    android:textColor="@color/primary"
+                    android:backgroundTint="@color/primary_light"
+                    app:cornerRadius="14dp" />
             </LinearLayout>
 
             <TextView
@@ -214,8 +221,8 @@
                 android:layout_marginTop="12dp"
                 android:background="@color/background"
                 android:padding="12dp"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
                 android:visibility="gone" />
 
             <!-- Rapport (lecture seule depuis l'historique) -->
@@ -242,9 +249,8 @@
                         android:layout_height="wrap_content"
                         android:text="@string/rapport_titre"
                         android:textColor="@color/primary_dark"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:textAllCaps="true" />
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tv_rapport_texte"
@@ -265,7 +271,7 @@
                         android:textColor="@color/primary"
                         app:strokeColor="@color/primary"
                         android:visibility="gone"
-                        app:cornerRadius="10dp" />
+                        app:cornerRadius="14dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -273,13 +279,11 @@
                 android:id="@+id/btn_principal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="50dp"
+                android:minHeight="52dp"
                 android:layout_marginTop="16dp"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:backgroundTint="@color/primary"
+                android:textSize="16sp"
                 android:visibility="gone"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="14dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_appeler"
@@ -287,15 +291,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="48dp"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="4dp"
                 android:text="@string/appel_citoyen"
                 app:icon="@drawable/phone"
                 app:iconSize="18dp"
                 app:iconGravity="textStart"
+                app:iconPadding="8dp"
                 app:strokeColor="@color/primary"
                 android:textColor="@color/primary"
                 app:iconTint="@color/primary"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="14dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -310,7 +315,8 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/cloturer"
-                    android:textColor="@color/status_onsite" />
+                    android:minHeight="48dp"
+                    android:textColor="@color/text_primary" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_annuler"
@@ -319,6 +325,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/annuler"
+                    android:minHeight="48dp"
                     android:textColor="@color/status_active" />
             </LinearLayout>
 

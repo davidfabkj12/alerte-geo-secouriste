@@ -6,10 +6,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.lushi.secouriste.R
 import com.lushi.secouriste.data.model.Intervention
 import com.lushi.secouriste.databinding.ItemInterventionBinding
 import com.lushi.secouriste.util.StatutUi
-import com.lushi.secouriste.util.afficherProchainStatut
 
 class InterventionAdapter(
     private val onAppeler: (String?) -> Unit,
@@ -56,7 +56,7 @@ class InterventionAdapter(
         b.tvStatut.setTextColor(ContextCompat.getColor(ctx, StatutUi.couleurStatut(item.statut)))
 
         val nom = listOfNotNull(item.citoyen_prenom, item.citoyen_nom).joinToString(" ").ifBlank { "Citoyen" }
-        b.tvCitoyen.text = "$nom  ·  ${item.citoyen_telephone ?: "-"}"
+        b.tvCitoyen.text = listOfNotNull(nom, item.citoyen_telephone).joinToString("  ·  ")
 
         if (!item.description.isNullOrBlank()) {
             b.tvDescription.visibility = View.VISIBLE
@@ -67,17 +67,20 @@ class InterventionAdapter(
 
         b.btnAppeler.setOnClickListener { onAppeler(item.citoyen_telephone) }
 
+        // La clôture passe toujours par la feuille de rapport (facultatif), comme dans le détail.
+        val aCloturer = StatutUi.aCloturer(item.statut)
         val prochain = StatutUi.prochainStatut(item.statut, attribuee = true)
-        if (prochain != null) {
-            b.btnAvancer.visibility = View.VISIBLE
-            b.btnAvancer.afficherProchainStatut(prochain.first, prochain.second)
+        b.btnAvancer.visibility = if (aCloturer || prochain != null) View.VISIBLE else View.GONE
+        if (aCloturer) {
+            b.btnAvancer.setText(R.string.cloturer_intervention)
+            b.btnAvancer.setOnClickListener { onCloturer(item) }
+        } else if (prochain != null) {
+            b.btnAvancer.text = prochain.second
             b.btnAvancer.setOnClickListener { onStatut(item, prochain.first) }
-        } else {
-            b.btnAvancer.visibility = View.GONE
         }
 
-        b.btnCloturer.visibility = if (StatutUi.enIntervention(item.statut)) View.VISIBLE else View.GONE
-        // Comme dans le détail : la clôture passe par la feuille de rapport (facultatif).
+        b.btnCloturer.visibility =
+            if (StatutUi.enIntervention(item.statut) && !aCloturer) View.VISIBLE else View.GONE
         b.btnCloturer.setOnClickListener { onCloturer(item) }
         b.btnAnnuler.setOnClickListener { onStatut(item, "annulee") }
         b.root.setOnClickListener { onOuvrir(item) }

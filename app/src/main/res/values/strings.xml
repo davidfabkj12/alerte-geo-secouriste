@@ -9,8 +9,12 @@
     <string name="error_champs">Veuillez remplir tous les champs.</string>
 
     <!-- Accueil -->
+    <string name="interventions">Interventions</string>
     <string name="mes_interventions">Mes interventions</string>
     <string name="disponible">Disponible pour intervention</string>
+    <string name="en_service">En service</string>
+    <string name="hors_service">Hors service</string>
+    <string name="service_injoignable">Pas de connexion : vous ne recevez pas les alertes. Vérifiez votre réseau.</string>
     <string name="disponible_aide">Vous pouvez recevoir des alertes à proximité.</string>
     <string name="hors_service_aide">Passez en service pour recevoir de nouvelles alertes à proximité.</string>
     <string name="aucune_intervention">Aucune intervention en cours</string>
@@ -18,15 +22,13 @@
     <string name="retour">Retour</string>
     <string name="detail_titre">Intervention</string>
     <string name="appel_citoyen">Appeler le citoyen</string>
-    <string name="coordonnees">Coordonnées du citoyen</string>
     <string name="deconnexion">Déconnexion</string>
-    <string name="mqtt_connecte">Temps réel actif</string>
-    <string name="mqtt_deconnecte">Hors ligne</string>
     <string name="session_expiree">Session expirée. Reconnectez-vous.</string>
 
     <!-- Nouvelle alerte -->
     <string name="nouvelle_alerte_titre">Nouvelle alerte à proximité</string>
     <string name="prendre_en_charge">Prendre en charge</string>
+    <string name="voir_sur_la_carte">Voir sur la carte</string>
     <string name="decliner">Décliner</string>
     <string name="alerte_declinee">Alerte déclinée</string>
 
@@ -70,10 +72,6 @@
     <string name="rester_en_service">Rester en service</string>
 
     <!-- Actions -->
-    <string name="appeler">Appeler</string>
-    <string name="en_route">En route</string>
-    <string name="sur_place">Sur place</string>
-    <string name="statut_suivant">Statut suivant : %1$s</string>
     <string name="statut_enregistre">Statut enregistré : %1$s</string>
     <string name="cloturer">Clôturer</string>
     <string name="annuler">Annuler</string>
@@ -83,7 +81,8 @@
 
     <!-- Rapport d'intervention -->
     <string name="rapport_titre">Rapport d\'intervention</string>
-    <string name="rapport_hint">Compte-rendu (facultatif) : état de la victime, actions menées, transport…</string>
+    <string name="rapport_hint">Compte-rendu (facultatif)</string>
+    <string name="rapport_aide">État de la victime, actions menées, transport…</string>
     <string name="joindre_pdf">Joindre un PDF</string>
     <string name="pdf_joint">PDF joint</string>
     <string name="cloturer_intervention">Clôturer l\'intervention</string>
@@ -106,9 +105,9 @@
     <string name="position_conseil_proposition">Appelez la victime après avoir accepté, pour la situer.</string>
     <string name="position_conseil_detail">Appelez la victime pour la situer.</string>
     <string name="disparitions">Disparitions</string>
-    <string name="secteur_disparitions">Selon votre dernière position transmise pendant le service</string>
+    <string name="secteur_disparitions">Dans votre secteur, d\'après votre dernière position en service.</string>
     <string name="actualiser_disparitions">Actualiser les signalements</string>
-    <string name="disparitions_hors_service">Hors service. Passez en service depuis Profil pour consulter les signalements.</string>
+    <string name="disparitions_hors_service">Hors service. Passez en service dans l\'onglet Interventions pour consulter les signalements.</string>
     <string name="disparitions_recherche">Recherche des signalements dans votre secteur…</string>
     <string name="disparitions_aucune">Aucun signalement actif dans votre secteur.</string>
     <string name="disparitions_en_cours">Signalements en cours · %1$d</string>

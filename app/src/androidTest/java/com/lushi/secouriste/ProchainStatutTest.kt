@@ -7,6 +7,7 @@ import com.google.gson.Gson
 import com.lushi.secouriste.data.model.Intervention
 import com.lushi.secouriste.ui.InterventionAdapter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class ProchainStatutTest {
@@ -18,17 +19,18 @@ class ProchainStatutTest {
                 instrumentation.targetContext, instrumentation.targetContext.applicationInfo.theme
             )
             val adapter = InterventionAdapter({}, { _, _ -> }, {}, {})
-            // Même vue réutilisée : la description d'un statut ne doit pas rester sur le suivant.
+            // Même vue réutilisée : le libellé d'un statut ne doit pas rester sur le suivant.
             val ligne = adapter.onCreateViewHolder(FrameLayout(contexte), 0)
-            for ((statut, texte, description) in listOf(
-                Triple("en_cours", "En route", "Statut suivant : En route"),
-                Triple("en_route", "Sur place", "Statut suivant : Sur place"),
-                Triple("en_attente", "Démarrer", null)
+            for ((statut, texte) in listOf(
+                "en_cours" to "Me déclarer en route",
+                "en_route" to "Me déclarer sur place",
+                "sur_place" to "Clôturer l'intervention",
+                "en_attente" to "Démarrer"
             )) {
                 adapter.soumettre(listOf(intervention(statut)))
                 adapter.onBindViewHolder(ligne, 0)
                 assertEquals(texte, ligne.b.btnAvancer.text.toString())
-                assertEquals(description, ligne.b.btnAvancer.contentDescription?.toString())
+                assertNotEquals(ligne.b.tvStatut.text.toString(), ligne.b.btnAvancer.text.toString())
             }
         }
     }

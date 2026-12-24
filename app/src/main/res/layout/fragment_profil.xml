@@ -10,31 +10,38 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:background="@drawable/bg_header"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="22dp"
-        android:paddingBottom="22dp"
-        android:elevation="4dp">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/refonte_entete"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="16dp"
+        android:padding="18dp">
 
         <ImageView
-            android:layout_width="68dp"
-            android:layout_height="68dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:background="@drawable/bg_icon_circle"
-            android:backgroundTint="#33FFFFFF"
-            android:padding="16dp"
+            android:backgroundTint="@color/refonte_menthe"
+            android:padding="12dp"
             android:src="@drawable/user_24"
-            app:tint="@color/white"
-            android:contentDescription="@string/profil" />
+            app:tint="@color/refonte_nuit"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="14dp"
+            android:orientation="vertical">
 
         <TextView
             android:id="@+id/tv_nom_profil"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:accessibilityHeading="true"
             android:textColor="@color/white"
-            android:textSize="19sp"
+            android:textSize="20sp"
             android:textStyle="bold" />
 
         <TextView
@@ -43,8 +50,9 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
             android:text="@string/role_secouriste"
-            android:textColor="#CCFFFFFF"
-            android:textSize="13sp" />
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -56,64 +64,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="14dp">
-
-            <!-- Disponibilite -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="1dp"
-                app:strokeColor="@color/border"
-                app:strokeWidth="1dp"
-                app:cardBackgroundColor="@color/surface">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:padding="14dp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/disponible"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:id="@+id/tv_aide_dispo"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
-                    </LinearLayout>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switch_dispo"
-                        android:contentDescription="@string/disponible"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:id="@+id/tv_verification_dispo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="18dp"
-                android:gravity="center"
-                android:accessibilityLiveRegion="polite"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+            android:padding="16dp">
 
             <!-- Organisation -->
             <TextView
@@ -122,16 +73,16 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/mon_organisation"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textAllCaps="true" />
+                android:accessibilityHeading="true"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 app:cardCornerRadius="14dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="@color/border"
                 app:strokeWidth="1dp"
                 app:cardBackgroundColor="@color/surface">
@@ -151,7 +102,8 @@
                         android:padding="10dp"
                         android:src="@drawable/shield"
                         app:tint="@color/primary"
-                        android:contentDescription="@string/mon_organisation" />
+                        android:contentDescription="@null"
+                        android:importantForAccessibility="no" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -175,7 +127,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="13sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -188,16 +140,16 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/coordonnees_titre"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textAllCaps="true" />
+                android:accessibilityHeading="true"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 app:cardCornerRadius="14dp"
-                app:cardElevation="1dp"
+                app:cardElevation="0dp"
                 app:strokeColor="@color/border"
                 app:strokeWidth="1dp"
                 app:cardBackgroundColor="@color/surface">
@@ -213,11 +165,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:drawablePadding="10dp"
-                        app:drawableStartCompat="@drawable/user_24"
+                        app:drawableStartCompat="@drawable/envelope_24"
                         app:drawableTint="@color/text_secondary"
                         android:gravity="center_vertical"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="16sp" />
 
                     <View
                         android:layout_width="match_parent"
@@ -234,7 +186,7 @@
                         app:drawableTint="@color/text_secondary"
                         android:gravity="center_vertical"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
+                        android:textSize="16sp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -246,9 +198,9 @@
                 android:layout_marginStart="4dp"
                 android:text="@string/historique_titre"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textAllCaps="true" />
+                android:accessibilityHeading="true"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_historique_vide"
@@ -258,7 +210,7 @@
                 android:gravity="center"
                 android:text="@string/aucun_historique"
                 android:textColor="@color/text_secondary"
-                android:textSize="13sp"
+                android:textSize="14sp"
                 android:visibility="gone" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -286,7 +238,7 @@
                 android:text="@string/deconnexion"
                 android:textColor="@color/status_active"
                 app:strokeColor="@color/status_active"
-                app:cornerRadius="12dp" />
+                app:cornerRadius="14dp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

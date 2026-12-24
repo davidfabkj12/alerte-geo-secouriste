@@ -1,22 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Palette nuit : seules les couleurs sémantiques changent. Le vert d'identité
-         (primary) et le blanc des textes sur fond coloré (header) restent identiques. -->
+    <!-- Palette nuit : mêmes noms, valeurs adaptées à un fond sombre. -->
 
-    <!-- Vert un peu plus clair en sombre pour rester lisible sur fond noir -->
-    <color name="primary">#1FA588</color>
-    <color name="primary_dark">#0E7C66</color>
-    <color name="primary_light">#15302A</color>
+    <!-- Menthe en sombre : le sarcelle y serait illisible -->
+    <color name="primary">#9CF1D7</color>
+    <color name="primary_dark">#9CF1D7</color>
+    <color name="primary_light">#17362F</color>
 
     <!-- Surfaces -->
-    <color name="background">#121316</color>
-    <color name="surface">#1E2126</color>
-    <color name="border">#2C313A</color>
-    <color name="divider">#262B32</color>
+    <color name="background">#10191F</color>
+    <color name="surface">#1B262D</color>
+    <color name="border">#3D515D</color>
+    <color name="divider">#2C3C46</color>
 
     <!-- Typographie -->
-    <color name="text_primary">#ECEFF1</color>
-    <color name="text_secondary">#9AA3AD</color>
+    <color name="text_primary">#ECF3F6</color>
+    <color name="text_secondary">#B9CDD7</color>
     <color name="text_hint">#6B7480</color>
 
     <!-- Fonds clairs de statut : assombris pour ne pas éblouir sur fond noir -->
@@ -33,4 +32,13 @@
     <color name="incident_incendie_bg">#3A2A14</color>
     <color name="incident_accident_bg">#15293A</color>
     <color name="incident_autre_bg">#123028</color>
+
+    <!-- Couleurs de statut éclaircies : lisibles sur leurs fonds assombris -->
+    <color name="status_active">#FF9C92</color>
+    <color name="status_enroute">#8CC8F0</color>
+    <color name="status_onsite">#7BE0A3</color>
+    <color name="status_closed">#B4BFC7</color>
+
+    <color name="sur_primary">@color/refonte_nuit</color>
+    <color name="selection">@color/refonte_menthe</color>
 </resources>
