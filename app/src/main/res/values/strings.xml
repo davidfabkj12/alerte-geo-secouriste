@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Alerte Géo Secouriste</string>
+    <string name="app_name">Lushisure Secouriste</string>
 
     <!-- Login -->
     <string name="login_sous_titre">Espace secouriste. Connectez-vous avec les identifiants fournis par votre organisation.</string>
